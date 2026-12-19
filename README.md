@@ -94,7 +94,7 @@ The rules behind it are [this JSON file](docs/readme/holdings.rules.json), with 
 
 ## Get started
 
-**`0.5.0` is on npm**, with all 20 packages on one version, published from CI with signed provenance.
+**`1.0.0` is the first major release**: the API is stable under semver, and all 20 packages share one version, published from CI with signed provenance.
 
 ```sh
 npm install @sheetpane/grid
@@ -227,6 +227,9 @@ From the live queue ([`OPEN-WORK`](work/OPEN-WORK.md)) and the [backlog](work/BA
 | 🔜 | **Files saved by Excel, Google Sheets, LibreOffice and Numbers** in the import tests (W-30) | needs those files saved by hand |
 | 🔜 | **Firefox and WebKit green every night**, not just Chromium (W-70) | in progress |
 | 🔜 | **The agent skills tried in Claude Code, Kiro and Codex** on a real prompt (W-48) | needs a hands-on run |
+| 🔜 | **Host customisation after 1.0:** your own text and translations (`strings`, `locale`), a trimmed toolbar and your own menu items, density and more CSS parts | proposed, after 1.0 |
+| 🔜 | **Sort and filter in View**, without changing the file, honouring the file's own filter | proposed, after 1.0 |
+| 🔜 | **Reading in a Web Worker**, with progress and cancel, for very large files | proposed, after 1.0 |
 | 🔜 | Every sheet-protection switch honoured in Edit: format, sort, filter (B-038) | named |
 | 🔜 | Excel 2010 `x14:` validation and conditional-format rules read and written (B-041) | named |
 | 💭 | **Live pivot tables**, recalculated in the grid ([proposal](work/proposals/pivots.md)) | waiting for a host to ask |
