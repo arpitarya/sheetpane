@@ -30,7 +30,8 @@ function tinted(cell: Element): RGB {
 const near = (a: RGB, b: RGB) => a.every((x, i) => Math.abs(x - b[i]!) <= (i === 3 ? 0.01 : 1));
 /** One spelling for values that draw alike: `start` is `left` in a left-to-right page (mail clients know `left`). */
 const same = (v: string) => (v === 'start' ? 'left' : v === 'end' ? 'right' : v);
-const VALIGN: Record<string, string> = { 'flex-start': 'top', 'flex-end': 'bottom', center: 'middle', normal: 'middle' };
+// Chromium 158 serialises flex-start / flex-end as flow-start / flow-end; both spellings are the same layout.
+const VALIGN: Record<string, string> = { 'flex-start': 'top', 'flow-start': 'top', 'flex-end': 'bottom', 'flow-end': 'bottom', center: 'middle', normal: 'middle' };
 
 /** The properties compared on the element that holds the cell's box. */
 const BOX = ['textAlign', 'whiteSpace', 'textDecorationLine', 'paddingLeft', 'paddingRight', 'boxShadow',
