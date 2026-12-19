@@ -210,10 +210,14 @@ describe('errors with no cell (W-55)', () => {
     expect(items(errors)).toEqual([book.id, hold.id, fee.id, cell.id]);
     expect(heads(errors)).toEqual(['Workbook', 'Holdings · whole sheet', 'Fee tiers · whole sheet', 'Cells']);
     const row = $(errors, `[data-id="${fee.id}"] .issue`);
-    expect(row.getAttribute('aria-label')).toBe('Error 2: Other, Fee tiers whole sheet, Error');
+    // B-037: the row is named by its own text (no aria-label to drift from it), led by a visually hidden "Error n:"
+    expect(row.hasAttribute('aria-label')).toBe(false);
+    expect(row.querySelector('.vh')!.textContent).toBe('Error 2, Fee tiers: ');
+    expect(row.querySelector('.bd')!.textContent).toMatch(/^Other.*whole sheet.*Error$/);
     expect(row.textContent).toContain('whole sheet');
     expect(row.textContent).not.toContain('A1');
-    expect($(errors, `[data-id="${book.id}"] .issue`).getAttribute('aria-label')).toBe('Error 3: Other, whole workbook, Warning');
+    expect($(errors, `[data-id="${book.id}"] .issue .vh`).textContent).toBe('Error 3, whole workbook: ');
+    expect($(errors, `[data-id="${book.id}"] .issue .bd`).textContent).toMatch(/^Other.*Warning/);
     expect($(errors, `[data-id="${hold.id}"] .ba`)).toBeNull(); // nothing found, nothing expected: no Found → Should be line
     expect($(errors, '.opencount').textContent).toBe('4 open');
   });
@@ -265,7 +269,7 @@ describe('errors with no cell (W-55)', () => {
     await frame();
     // label-in-name (2.5.3) already fails on every row and filter in the browser's default font — "All 4" is
     // named "All severities: 4" — and passes only by chance in the host-font test above; reported by W-55, not its change
-    const r = await axe.run(errors, { rules: { 'label-content-name-mismatch': { enabled: false } } });
+    const r = await axe.run(errors);
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });
@@ -394,7 +398,7 @@ describe('the host’s detail in the card and the list row (W-68)', () => {
     await userEvent.tab();
     expect(active(excel).dataset.act).toBe('resolve');
     // label-in-name (2.5.3) is off for the list, as in the W-55 test: a known gap in SR-ERRORS, not this change
-    const r1 = await axe.run(errors, { rules: { 'label-content-name-mismatch': { enabled: false } } });
+    const r1 = await axe.run(errors);
     const r2 = await axe.run(c);
     expect([...r1.violations, ...r2.violations].map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
@@ -443,7 +447,7 @@ describe('accepted deviations (W-69)', () => {
     await frame();
     expect(excel.getErrors().find((x) => x.id === e.id)).toMatchObject({ status: 'accepted', acceptedBy: 'Ravi', reason: 'Approved by the customer on 18 Oct', author: 'Asha' });
     expect($(errors, '.opencount').textContent).toBe('1 open');
-    expect(filters(errors)).toEqual(['Problems 1', 'Edits 0', 'All 1', '✕ 0', '! 1', 'i 0', 'Accepted 1']); // Edit mode: the Edits view beside Problems (W-64)
+    expect(filters(errors)).toEqual(['Problems 1', 'Edits 0', 'All 1', '✕ 0', '! 1', '0', 'Accepted 1']); // the note chip's i is drawn by CSS (B-037); Edit mode: the Edits view beside Problems (W-64)
     expect(rows(errors)).toEqual([w.id]); // accepted items stop shouting
     expect($(excel, '.counts').textContent).toContain('✕ 0');
     const pin = shadow(excel).querySelector<HTMLElement>(`[data-pin="${e.id}"]`)!;
@@ -462,7 +466,7 @@ describe('accepted deviations (W-69)', () => {
     expect(rows(errors)).toEqual([e.id]);
     const row = $(errors, `[data-id="${e.id}"]`);
     expect(row.querySelector('.n')!.textContent).toBe('A');
-    expect(row.querySelector('.issue')!.getAttribute('aria-label')).toMatch(/, accepted$/);
+    expect(row.querySelector('.issue .vh')!.textContent).toMatch(/\(accepted\), [^:]+: $/);
     expect(row.querySelector('.issue')!.getAttribute('aria-expanded')).toBe('true'); // still the open row
     const said = $(errors, '.acceptance');
     expect(said.textContent).toMatch(/^Accepted by Ravi · .+Within the customer’s tolerance$/);
@@ -546,14 +550,14 @@ describe('accepted deviations (W-69)', () => {
     ($(errors, '[data-act=status][data-v=accepted]') as HTMLButtonElement).click();
     await frame();
     await open(errors, e.id);
-    const r1 = await axe.run(errors, { rules: { 'label-content-name-mismatch': { enabled: false } } }); // the known gap (SR-ERRORS Consequences)
+    const r1 = await axe.run(errors); // the known gap (SR-ERRORS Consequences)
     ($(errors, '[data-act=status][data-v=accepted]') as HTMLButtonElement).click();
     await frame();
     const other = excel.getErrors().find((x) => x.status === 'open')!;
     await open(errors, other.id);
     ($(errors, '[data-act=accept]') as HTMLButtonElement).click();
     await frame();
-    const r2 = await axe.run(errors, { rules: { 'label-content-name-mismatch': { enabled: false } } });
+    const r2 = await axe.run(errors);
     expect([...r0.violations, ...r1.violations, ...r2.violations].map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });
@@ -687,7 +691,7 @@ describe('review layers (W-51)', () => {
     await frame();
     ($(errors, '[data-act=layer][data-v=pdf]') as HTMLButtonElement).click();
     await frame();
-    const r = await axe.run(errors, { rules: { 'label-content-name-mismatch': { enabled: false } } }); // the known gap (SR-ERRORS Consequences)
+    const r = await axe.run(errors); // the known gap (SR-ERRORS Consequences)
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });
