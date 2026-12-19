@@ -48,8 +48,8 @@ importers:
   .fux/node:
     dependencies:
       fux-engine:
-        specifier: 4.0.3
-        version: 4.0.3
+        specifier: 5.1.1
+        version: 5.1.1
 
   examples/html:
     dependencies:
@@ -1096,9 +1096,10 @@ packages:
   functions-have-names@1.2.3:
     resolution: {integrity: sha512-xckBUXyTIqT97tq2x2AMb+g163b5JFysYk0x4qxNFwbfQkmNZoiRHb6sPzI9/QV33WeuvVYBUIiD4NzNIyqaRQ==}
 
-  fux-engine@4.0.3:
-    resolution: {integrity: sha512-FILRZyPoZ//pfJQQ/Avan3cKI4H3vvN2Q6hm0Bsv+YwPB1xbn6+bwO4KmF33leht7y/fwN0nNxrG1+/kya7Dew==}
+  fux-engine@5.1.1:
+    resolution: {integrity: sha512-247t0uh+Dpk89eBV+w9ilODQ+JCZcznBE/WuIQf8G5bGgDP57+Ifm/RXznx3eFDrjwYw1iNdYVAqpD3vVwxWHQ==}
     engines: {node: '>=22'}
+    deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
     hasBin: true
 
   generator-function@2.0.1:
@@ -2473,7 +2474,7 @@ snapshots:
 
   functions-have-names@1.2.3: {}
 
-  fux-engine@4.0.3: {}
+  fux-engine@5.1.1: {}
 
   generator-function@2.0.1: {}
 
