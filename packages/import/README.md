@@ -41,8 +41,10 @@ import { fromCsv } from '@sheetpane/import';
 const book = await fromCsv(text, { name: 'sales.csv' });   // delimiter , ; or tab detected; book.delimiter says which
 ```
 
-UTF-8 with or without a BOM; CRLF, LF or CR; RFC 4180 quotes. Every cell is
-text, as stored. The one sheet is named after the file.
+UTF-8 with or without a BOM, UTF-16 with a BOM, and Windows-1252 when the bytes
+are not UTF-8 (`decodeCsv(bytes)` does this for you, and `read()` uses it).
+Excel's `sep=;` first line names the delimiter and is not a row. CRLF, LF or CR;
+RFC 4180 quotes. Every cell is text, as stored. The one sheet is named after the file.
 
 ## What it refuses
 

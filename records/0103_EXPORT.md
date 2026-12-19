@@ -257,6 +257,11 @@ else.
 
 **Codes (W-40):** `@sheetpane/export` owns the code registry (SR-CODES: `CODES`, `spError`, `spMessage`, `codeOf`, `detailOf`, `codeUrl`); `ExportError` gains `spCode` and `spDetail` (`code` unchanged, the message prefixed `SP-2xxx`); `download()` refuses with SP-2101 to SP-2107. W-57 adds SP-2015 (`bad-rule`).
 
+**Sheet names Excel refuses (W-72):** besides 1–31 characters, none of
+`[ ] : * ? / \`, no leading or trailing apostrophe and no two equal ignoring
+case, `History` in any case is refused (`sheet-name`, SP-2001): Excel
+keeps it for change tracking and repairs a workbook that uses it.
+
 ### Consequences
 
 - **Enforced today:** the Node tests (`just test-export`) and the browser

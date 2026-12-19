@@ -3,7 +3,7 @@ type: Standing Record
 kind: component
 name: SR-IMPORT
 title: "SR-IMPORT (0104) — @sheetpane/import: an .xlsx or .csv in, the workbook object out"
-description: "The reader: extension and magic bytes checked, .xlsx through the ZIP walk and DOMParser, .csv through a state machine; raw values beside display text; the parsed tables plugins read."
+description: "The reader: extension and magic bytes checked, .xlsx through the ZIP walk, a forward scanner for cells and shared strings and DOMParser for the rest, .csv through a state machine; raw values beside display text; the parsed tables plugins read."
 status: accepted
 date: 2026-10-18
 feature: reading a workbook
@@ -97,14 +97,22 @@ carry over unchanged; the plugins verdict added what plugins read.
    the subset, measured against `numfmt` (SR-NUMFMT): scaling commas after the
    decimals (`0.0,,`), digit masks split by literals (`00-00-00`), the padding
    of `# ??/??`. Dates honour the
-   1900 leap-year bug and the 1904 system. `General` shows up to 10
-   significant digits, scientific past 1e11.
+   1900 leap-year bug and the 1904 system; a date before the epoch or after
+   31 December 9999 shows as `########` (W-72). `General` shows up to 10
+   significant digits, scientific past 1e11 or when rounding carries it past
+   11 digits (`99999999999.5` → `1E+11`, W-72).
 5. **CSV:** delimiter detected among `,` `;` tab from the first 20 records
-   (the most consistent split into more than one field; `,` when none);
-   BOM dropped; CRLF, LF and CR; `""` inside quotes; a stray quote mid-field
+   (the most consistent split into more than one field; `,` when none) —
+   unless the first line is Excel's `sep=<c>`, which names it and is not a
+   row (a `<c>` sheetpane does not read: the line is dropped and detection
+   decides). Bytes are decoded by `decodeCsv` (W-72): a UTF-8, UTF-16LE or
+   UTF-16BE BOM is honoured (a UTF-16 file with no name is not refused for
+   its NUL bytes); without one, UTF-8 when the bytes are valid UTF-8, else
+   Windows-1252. BOM dropped; CRLF, LF and CR; `""` inside quotes; a stray quote mid-field
    kept as text. Every cell is text; an empty field is `null`; an empty line
    is an empty row. The sheet is named after the file (extension dropped,
-   forbidden characters → `_`, 31 characters at most, `Sheet1` when empty).
+   forbidden characters → `_`, 31 characters at most, `Sheet1` when empty;
+   `History` in any case gets a trailing `_`, because Excel reserves it — W-72).
 6. **Refusals** (`ImportError.code`): an extension other than `.xlsx` /
    `.csv` → `unsupported-format` before reading; an OLE header `D0 CF 11 E0`
    → `password-or-legacy`, with `detail: 'password'` when the file holds an
@@ -126,6 +134,20 @@ carry over unchanged; the plugins verdict added what plugins read.
    refused so no entity is ever expanded, malformed XML → `corrupt`. W-39
    (the MCP server reads workbooks in Node) retired `needs-dom` / SP-1008.
    Importing the package in Node is safe (SR-LAW-8).
+   **The two big parts are scanned, not parsed (W-72):** a sheet's
+   `<sheetData>` and `sharedStrings.xml` go through `scan.ts`, a forward
+   scanner that reads the text once and keeps only what the reader keeps;
+   the rest of each part (small) goes through the path above with the cells
+   cut out. The scanner checks what the DOM did — tags nest and close,
+   attributes quoted and not repeated, only the five XML entities and
+   character references, no DOCTYPE — and refuses anything else as
+   `corrupt`. A string with runs or phonetic text (`<r>`, `<rPh>`) is cut
+   out and read by the DOM path in one batch per part, so rich text keeps
+   one reader. The v0.5.1 reader is kept as a test oracle
+   (`test/legacy-xlsx.ts`): random sheets and string tables must read
+   identically (`scan-parity.test.ts`), and a 200,000-cell sheet must read
+   at least 3× faster (`perf.test.ts`; 5× in Chromium when measured, about
+   1.6 s for 1M cells in Node where it was 15 s for the DOM reader).
 9. **One implementation:** ZIP, inflate, CRC-32, A1 helpers and
    `shiftFormula` come from `@sheetpane/export` — the only runtime dependency.
 

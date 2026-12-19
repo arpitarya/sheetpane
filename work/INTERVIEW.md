@@ -24,7 +24,7 @@ entry.**
 
 ## 1 · State of play
 
-*Updated 2026-10-19.* Laws L2–L13 are filed (see §3). sheetpane is an
+*Updated 2026-12-19.* **1.0.0 is prepared (W-72)**: the reader scans cells and shared strings instead of building a DOM, and a hardening pass fixed CSV encodings, `sep=`, `History`, date and General edge cases; the post-1.0 list is the README roadmap. Laws L2–L13 are filed (see §3). sheetpane is an
 **pnpm-workspace monorepo** (W-10; `just` runs it) with these packages:
 
 - **`@sheetpane/export`** (`packages/export`) — a JavaScript object in, `.xlsx`

@@ -20,6 +20,8 @@ export function checkSheetName(name: unknown, seen?: Set<string>): asserts name 
   }
   if (/[[\]:*?/\\]/.test(name)) throw new ExportError('sheet-name', `sheet name "${name}" may not contain [ ] : * ? / \\`, { sheet: name });
   if (name.startsWith("'") || name.endsWith("'")) throw new ExportError('sheet-name', `sheet name "${name}" may not start or end with an apostrophe`, { sheet: name });
+  // Excel keeps "History" for its change-tracking sheet and repairs a workbook that uses it (W-73)
+  if (name.toLowerCase() === 'history') throw new ExportError('sheet-name', `sheet name "${name}" is reserved by Excel`, { sheet: name });
   if (seen) {
     const k = name.toLowerCase();
     if (seen.has(k)) throw new ExportError('sheet-name', `sheet name "${name}" is used twice (names are compared ignoring case)`, { sheet: name });

@@ -3,4 +3,4 @@ type: Pointer
 description: "One line: the current state and the immediate next step. Overwritten every session."
 ---
 
-Claude Code, 2026-10-20: 0.5.1 is on npm — all 20 packages from CI; no change to the packages, the release carries W-71's CONTRIBUTING, SECURITY and CODE_OF_CONDUCT and the finished README. Next for an agent: W-70. Waiting on the decider: the `.github/` templates (W-71), W-30, W-48, B-044–B-046.
+Claude Code, 2026-12-19: W-72 — 1.0.0 prepared on a PR (fast import, hardening fixes, B-037); not published. Next: the decider merges and runs `just publish 1.0.0`; then W-70.
