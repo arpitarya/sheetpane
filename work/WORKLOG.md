@@ -34,6 +34,16 @@ entry is corrected by a new one. Distinct from `INTERVIEW.md`, which is the
 
 ---
 
+## 2026-12-19 — the free GitHub security features  ·  Claude Code (claude-opus-5-5)
+
+- **Asked:** *"configure whatever can be for in git hub for security purpose and make sure nothing is additionally charged. meaning only free ones"*
+- **Done:** SR-BUILD decision 8c; `codeql.yml`, `dependency-review.yml`, `dependabot.yml`, read-only tokens on `ci.yml` and `nightly.yml` (PR #4). In settings: private vulnerability reporting switched on (SECURITY.md already pointed reporters to it, but it was off); Dependabot alerts, malware alerts, security updates, secret scanning and push protection were already on. A `protect main` ruleset (no deletion, no force push) prepared, waiting on the decider's passkey.
+- **Decided / left open:** left off everything that spends AI credits (AI Scan, Copilot Autofix, agentic autofix); no "require a pull request" rule, since releases commit to `main` directly.
+- **Mistakes:** none.
+- **Next:** merge PR #4; W-70.
+
+---
+
 ## 2026-10-20 — 0.5.1 released: the repo docs, no change to the packages  ·  Claude Code (claude-opus-5-5)
 
 - **Asked:** *commit everything, and release a new patch version.*
