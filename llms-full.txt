@@ -5874,6 +5874,18 @@ pnpm and a justfile; the testing verdict chose the runner.
     `create-sheetpane` READMEs, `llms.txt` and the setup skill link the live
     playground (`https://arpitarya.github.io/sheetpane/`, decision 8) and the
     starters.
+8c. **Security, free tier only (Arpit, 2026-12-19: "only free ones"):**
+    every workflow's token is `contents: read` unless a job needs more;
+    `.github/workflows/codeql.yml` runs CodeQL (`security-extended`) over
+    JavaScript/TypeScript and the workflows on pushes and PRs to `main` and
+    weekly; `.github/workflows/dependency-review.yml` fails a PR that brings in
+    a dependency with a known high-severity advisory or a non-FOSS licence
+    (L2); `.github/dependabot.yml` opens weekly grouped bumps for npm and
+    GitHub Actions. The repository settings carry the rest — Dependabot
+    alerts and security updates, secret scanning with push protection, and
+    private vulnerability reporting (which `SECURITY.md` points reporters
+    to). All are free because the repository is public; nothing here uses
+    GitHub Advanced Security or paid minutes.
 9. **Release** (`RELEASING.md` is the walkthrough): `just release <version>`
    — clean tree required; every package set to the version
    (`scripts/release.mjs`, which then rebuilds the starters, the Claude Code
