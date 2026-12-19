@@ -29,7 +29,7 @@ export writes it into the file.
 
 ```mermaid
 flowchart LR
-    C["a numeric cell + its format code"] --> F["numfmt(): format hook → numfmt 4.0.1"]
+    C["a numeric cell + its format code"] --> F["numfmt(): format hook → numfmt 4.1.5"]
     F -->|text| G["the grid"]
     F -->|library rejects the code| S["core subset (fallback, counted)"]
     U["ui(): dropdown · ± decimals"] -->|numFmt change| X["exportPatch: <numFmt> + <xf>, cells repointed"]
@@ -39,7 +39,7 @@ flowchart LR
 <summary><b>ASCII twin</b> — the same diagram, for terminals and diffs</summary>
 
 ```text
-   numeric cell + code --> numfmt(): format --> numfmt 4.0.1 --> text in the grid
+   numeric cell + code --> numfmt(): format --> numfmt 4.1.5 --> text in the grid
                                          \--> rejected code: the core subset (counted)
    ui(): dropdown, ± decimals --> numFmt change --> exportPatch: <numFmt> + <xf>, cells repointed
 ```
@@ -63,7 +63,7 @@ installed — the plugins verdict's `format` hook.
    'decorate', 'exportPatch'] }`; `ui()` (`numfmt-ui`) carries the controls.
    Importing `@sheetpane/numfmt` registers `numfmt` alone; `@sheetpane/numfmt/ui`
    registers `[numfmt(), ui()]`. The headless entry never imports the UI.
-   Runtime: the peer `@sheetpane/grid` and `numfmt@4.0.1`, pinned.
+   Runtime: the peer `@sheetpane/grid` and `numfmt@4.1.5`, pinned.
 2. **The code** for a cell is the user's `numFmt` change, else its
    `cellXfs[s].numFmtId` — the file's `<numFmts>` entry first, else the
    library's built-in for that id in the locale (so ids 5–8, 14–22, 41–44

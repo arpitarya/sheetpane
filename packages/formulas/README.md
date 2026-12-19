@@ -56,7 +56,7 @@ cells not yet in the model feeds them on demand.
 
 ## Loading: nothing until a formula needs it
 
-`@ironcalc/wasm` 0.9.0 (MIT / Apache-2.0) is a 2 MB `.wasm`. It is reached only
+`@ironcalc/wasm` 0.9.1 (MIT / Apache-2.0) is a 2 MB `.wasm`. It is reached only
 by a dynamic `import()` on the first `derive` that has a formula to calculate:
 
 - importing the package (in Node too) touches no `WebAssembly`;
@@ -88,7 +88,7 @@ by a dynamic `import()` on the first `derive` that has a formula to calculate:
 
 No font family is named anywhere (SR-LAW-5).
 
-## Known limits (IronCalc 0.9.0)
+## Known limits (IronCalc 0.9.1)
 
 - Values are read back at 15 significant digits (IronCalc has no raw-value
   getter); comparisons with Excel's 17-digit cache use a 1e-14 relative tolerance.

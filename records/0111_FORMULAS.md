@@ -62,7 +62,7 @@ W-16 asked for recalculation on the plugins verdict's single-provider
    `stateOf()`, `built()`; `ui(engine?)` (`formulas-ui`) carries the overlay
    and the controls. Importing `@sheetpane/formulas` registers `formulas`;
    `@sheetpane/formulas/ui` registers `[formulas(), ui()]`. Runtime: the peer
-   `@sheetpane/grid` and `@ironcalc/wasm@0.9.0`, pinned.
+   `@sheetpane/grid` and `@ironcalc/wasm@0.9.1`, pinned.
 2. **Lazy:** IronCalc is loaded by a dynamic `import()` on the first `derive`
    with a formula to calculate — a workbook with none never loads it until one
    is typed; `preload: true` warms it; `wasm` names its bytes or URL (Node).

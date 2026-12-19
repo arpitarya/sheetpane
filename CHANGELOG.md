@@ -8,6 +8,11 @@ Newest first. The specs are the records in [`records/`](records/README.md).
 
 ## Unreleased
 
+### Changed
+
+- `@sheetpane/numfmt`: the pinned engine is `numfmt` 4.1.5 (was 4.0.1). `@sheetpane/formulas`: `@ironcalc/wasm` 0.9.1 (was 0.9.0); the parity probe's known disagreements are unchanged.
+- The plain-HTML demo's import map points at `numfmt/dist/index.js`, its ESM build since numfmt 4.1 (`index.mjs` is gone).
+
 ## 1.0.0 — the first major release: large workbooks open several times faster, plus a hardening pass (2026-12-19)
 
 The API is the one 0.5 shipped, now stable under semver. Large `.xlsx` files read

@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@sheetpane/skills": "workspace:*",
-    "numfmt": "4.0.1"
+    "numfmt": "4.1.5"
   },
   "devDependencies": {
     "@sheetpane/grid": "workspace:*"

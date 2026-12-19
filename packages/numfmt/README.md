@@ -11,7 +11,7 @@ subset it ships with; with it, every format Excel can store.
 - `@sheetpane/numfmt` — the headless plugin. Safe to import in Node (no DOM at import).
 - `@sheetpane/numfmt/ui` — the controls it adds to the grid's `format-row`: a number-format dropdown and ± decimals. Opt-in.
 
-Engine: [`numfmt`](https://www.npmjs.com/package/numfmt) 4.0.1 (MIT, zero dependencies), pinned.
+Engine: [`numfmt`](https://www.npmjs.com/package/numfmt) 4.1.5 (MIT, zero dependencies), pinned.
 
 ## Install
 
