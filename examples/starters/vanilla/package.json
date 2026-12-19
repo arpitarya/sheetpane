@@ -17,6 +17,6 @@
     "@sheetpane/fixtures": "0.5.1",
     "@sheetpane/testing": "0.5.1",
     "typescript": "6.0.3",
-    "vite": "8.3.4"
+    "vite": "8.3.7"
   }
 }
