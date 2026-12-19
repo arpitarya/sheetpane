@@ -4,7 +4,7 @@
   "description": "sheetpane in a plain index.html — no framework, no build step of its own (W-09).",
   "type": "module",
   "dependencies": {
-    "@ironcalc/wasm": "0.9.0",
+    "@ironcalc/wasm": "0.9.1",
     "@sheetpane/charts": "workspace:*",
     "@sheetpane/comments": "workspace:*",
     "@sheetpane/tables": "workspace:*",
@@ -21,6 +21,6 @@
     "@sheetpane/numfmt": "workspace:*",
     "@sheetpane/styles": "workspace:*",
     "@sheetpane/validation": "workspace:*",
-    "numfmt": "4.0.1"
+    "numfmt": "4.1.5"
   }
 }
