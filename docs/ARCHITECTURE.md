@@ -195,8 +195,8 @@ packages/
       index.ts            registers both elements when customElements exists
       check.ts            @sheetpane/grid/check — check() and the store, no element, no DOM (W-54)
       static.ts           @sheetpane/grid/static — renderStatic(): a range as one HTML <table>, no DOM (W-67)
-  numfmt/                 @sheetpane/numfmt — W-15; dep: numfmt 4.0.1
-  formulas/               @sheetpane/formulas — W-16; dep: @ironcalc/wasm 0.9.0 (lazy-loaded)
+  numfmt/                 @sheetpane/numfmt — W-15; dep: numfmt 4.1.5
+  formulas/               @sheetpane/formulas — W-16; dep: @ironcalc/wasm 0.9.1 (lazy-loaded)
   styles/                 @sheetpane/styles — W-17
   validation/             @sheetpane/validation — W-18
   condfmt/                @sheetpane/condfmt — W-19; peer: @sheetpane/styles

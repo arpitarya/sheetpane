@@ -90,7 +90,7 @@ describe('function probe (Excel answers written by hand, not Excel-saved)', () =
   });
 });
 
-/** IronCalc 0.9.0's known disagreements with Excel on the probe. Update with the IronCalc version, and tell the decider. */
+/** IronCalc 0.9.1's known disagreements with Excel on the probe. Update with the IronCalc version, and tell the decider. */
 const KNOWN_DIFFERENCES: string[] = [
   'AGGREGATE(9,0,A1:A5) → "unsupported"', // #NAME?: not implemented
   'XLOOKUP(2,{1;2},{"x";"y"}) → "#N/A"', // array constants as lookup arrays; ranges work (the row above)
