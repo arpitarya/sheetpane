@@ -5881,10 +5881,13 @@ pnpm and a justfile; the testing verdict chose the runner.
     weekly; `.github/workflows/dependency-review.yml` fails a PR that brings in
     a dependency with a known high-severity advisory or a non-FOSS licence
     (L2); `.github/dependabot.yml` opens weekly grouped bumps for npm and
-    GitHub Actions. The repository settings carry the rest — Dependabot
+    GitHub Actions. `.github/workflows/scorecard.yml` runs OpenSSF
+    Scorecard weekly and on pushes to `main`, its findings in the Security tab.
+    The repository settings carry the rest — Dependabot
     alerts and security updates, secret scanning with push protection, and
     private vulnerability reporting (which `SECURITY.md` points reporters
-    to). All are free because the repository is public; nothing here uses
+    to), Copilot Autofix for CodeQL alerts (no AI credits on a public
+    repository) and a `main` ruleset refusing deletion and force pushes. All are free because the repository is public; nothing here uses
     GitHub Advanced Security or paid minutes.
 9. **Release** (`RELEASING.md` is the walkthrough): `just release <version>`
    — clean tree required; every package set to the version
