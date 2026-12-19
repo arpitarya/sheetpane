@@ -120,6 +120,6 @@
     "sheetpane-skills": "./dist/skills-bin.js"
   },
   "devDependencies": {
-    "@types/react": "19.3.0"
+    "@types/react": "19.3.4"
   }
 }

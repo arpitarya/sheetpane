@@ -188,7 +188,7 @@ describe('rendering, L5 and contrast (W-17 DoD 2, 7)', () => {
     $(el, '[data-control=styles-wrap]').click();
     await frame();
     const a3 = cellEl(el, 2, 0)!, v = a3.querySelector('.v')!;
-    expect(getComputedStyle(a3).justifyContent).toBe('flex-start'); // vertical-align: top
+    expect(['flex-start', 'flow-start']).toContain(getComputedStyle(a3).justifyContent); // vertical-align: top (Chromium 158 serialises flex-start as flow-start)
     expect(getComputedStyle(v).textAlign).toBe('right');
     expect(getComputedStyle(v).whiteSpace).toBe('pre-wrap');
     await select(s, 'B4', 'A3:B4');
