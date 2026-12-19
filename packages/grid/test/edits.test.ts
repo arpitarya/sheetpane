@@ -331,11 +331,11 @@ describe('the Edits view (W-64 DoD 1)', () => {
     await frame();
     await openEdits(errors);
     expect($$(errors, '[data-act=goto-error]')).toHaveLength(2);
-    const r1 = await axe.run(errors, { rules: { 'label-content-name-mismatch': { enabled: false } } }); // the view chips' names (SR-ERRORS Consequences, known gap)
+    const r1 = await axe.run(errors); // the view chips' names (SR-ERRORS Consequences, known gap)
     expect(r1.violations.map((v) => v.id)).toEqual([]);
     wb.setMode('view');
     await frame();
-    const r2 = await axe.run(errors, { rules: { 'label-content-name-mismatch': { enabled: false } } });
+    const r2 = await axe.run(errors);
     expect(r2.violations.map((v) => v.id)).toEqual([]);
   });
 });

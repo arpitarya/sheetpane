@@ -1,6 +1,6 @@
 // read(): any upload in — extension and magic bytes both checked (reading verdict decision 4; SR-LAW-3).
 import { isZip } from '@sheetpane/export';
-import { fromCsv } from './csv.js';
+import { decodeCsv, fromCsv } from './csv.js';
 import { ImportError } from './errors.js';
 import { sha256 } from './hash.js';
 import type { ImportedWorkbook } from './types.js';
@@ -44,8 +44,8 @@ export async function read(source: File | Blob | ArrayBuffer | Uint8Array, o: Re
     if (!zip) throw new ImportError('not-workbook', `${name ? `"${name}"` : 'this file'} is not an .xlsx workbook`);
     book = await fromXlsx(bytes, o);
   } else {
-    if (!ext && bytes.subarray(0, 8192).includes(0)) throw new ImportError('unsupported-format', 'this file is neither an .xlsx workbook nor CSV text');
-    book = await fromCsv(new TextDecoder('utf-8').decode(bytes), name ? { name } : {});
+    if (!ext && !(bytes[0] === 0xff && bytes[1] === 0xfe) && !(bytes[0] === 0xfe && bytes[1] === 0xff) && bytes.subarray(0, 8192).includes(0)) throw new ImportError('unsupported-format', 'this file is neither an .xlsx workbook nor CSV text');
+    book = await fromCsv(decodeCsv(bytes), name ? { name } : {});
   }
   // the fingerprint (W-65): once, of the bytes as given — a refused file is not hashed
   const hash = await sha256(bytes);

@@ -47,16 +47,19 @@ export function subsetCode(numFmtId: number, custom: Record<number, string>): st
 export function general(n: number): string {
   if (n === 0) return '0';
   const a = Math.abs(n);
-  if (a >= 1e11 || a < 1e-9) {
+  const sci = () => {
     const [m, e] = n.toExponential(5).split('e') as [string, string];
     const mant = m.replace(/\.?0+$/, '');
     const exp = Number(e);
     return `${mant}E${exp < 0 ? '-' : '+'}${String(Math.abs(exp)).padStart(2, '0')}`;
-  }
+  };
+  if (a >= 1e11 || a < 1e-9) return sci();
   if (Number.isInteger(n)) return String(n);
   const intDigits = Math.max(1, Math.floor(Math.log10(a)) + 1);
   const s = n.toFixed(Math.max(0, 10 - Math.max(intDigits, 0)));
-  return s.includes('.') ? s.replace(/\.?0+$/, '') : s;
+  const out = s.includes('.') ? s.replace(/\.?0+$/, '') : s;
+  // rounding can carry past 11 digits (99999999999.5 → 100000000000): then it is scientific, as Excel shows it
+  return out.replace(/^-/, '').length > 11 ? sci() : out;
 }
 
 /** Splits a code into its `;` sections, respecting quotes, escapes and brackets. */
@@ -100,8 +103,12 @@ export function serialToParts(serial: number, date1904: boolean) {
   return { y, mo, d, wd, secs, days };
 }
 
+/** The last serial a date can have: 31 December 9999 (2,957,003 in the 1904 system). */
+const MAX_SERIAL = 2958465, MAX_SERIAL_1904 = 2957003;
+
 function formatDate(serial: number, sec: string, date1904: boolean): string {
-  if (serial < 0) return '#'.repeat(8);
+  // before the epoch or after 9999-12-31 Excel shows the cell full of #
+  if (serial < 0 || serial >= (date1904 ? MAX_SERIAL_1904 : MAX_SERIAL) + 1) return '#'.repeat(8);
   const tokens: { t: string; v: string }[] = [];
   const s = sec.replace(/\[(?![hms]+\])[^\]]*\]/gi, '');
   for (let i = 0; i < s.length; ) {

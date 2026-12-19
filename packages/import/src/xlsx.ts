@@ -5,6 +5,7 @@ import {
   type Cell, type ZipEntry, type ZipLimits,
 } from '@sheetpane/export';
 import { all, bool, first, kid, kids, num, parseXml, relAttr, str } from './dom.js';
+import { attr, elementBounds, rootStartTag, scan, textOf, type Attrs } from './scan.js';
 import { ImportError } from './errors.js';
 import { formatCode, general, subsetCode } from './numfmt.js';
 import { color, font, parseStyles, parseTheme } from './styles.js';
@@ -240,70 +241,170 @@ function outlineOf(e: Element): OutlineEntry | undefined {
 }
 
 async function parseSheet(c: SheetCtx): Promise<ImportedSheet> {
-  const doc = await c.pkg.doc(c.path);
-  if (!doc) throw new ImportError('corrupt', `sheet "${c.name}" points at a missing part ${c.path}`);
+  const xml = await c.pkg.text(c.path);
+  if (xml === undefined) throw new ImportError('corrupt', `sheet "${c.name}" points at a missing part ${c.path}`);
+  // The cells go through the forward scanner (W-72); the rest of the part, which is small, through the DOM path.
+  const sd = elementBounds(xml, 'sheetData');
+  const doc = parseXml(sd ? xml.slice(0, sd.innerFrom) + xml.slice(sd.innerTo) : xml, c.path);
   const root = doc.documentElement;
   const rows: Cell[][] = [], text: string[][] = [];
   const styleIndex: Record<string, number> = {}, formulas: Record<string, string> = {}, runs: Record<string, TextRun[]> = {};
   const rowHeights: (number | undefined)[] = [], hiddenRows: number[] = [], rowOutline: (OutlineEntry | undefined)[] = [], rowStyles: (number | undefined)[] = [];
   const shared = new Map<string, { f: string; row: number; col: number }>();
   const tooBig = (what: string) => new ImportError('too-large', `sheet "${c.name}" has a cell past Excel's limits (${what}) — refused`);
-  const sheetData = kid(root, 'sheetData');
-  let prevRow = 0;
-  for (const rowEl of sheetData ? kids(sheetData, 'row') : []) {
-    const rn = num(rowEl, 'r') ?? prevRow + 1;
-    prevRow = rn;
-    if (rn > MAX_ROWS) throw tooBig(`row ${rn}`);
-    const r = rn - 1;
-    const ht = num(rowEl, 'ht');
-    if (ht !== undefined && bool(rowEl, 'customHeight', true)) rowHeights[r] = ht;
-    if (bool(rowEl, 'hidden') || ht === 0) hiddenRows.push(r); // a zero height hides the row as well
-    const ro = outlineOf(rowEl);
-    if (ro) rowOutline[r] = ro;
-    const rs = num(rowEl, 's');
-    if (rs !== undefined && bool(rowEl, 'customFormat')) rowStyles[r] = rs; // W-62: an empty cell of the row takes it
-    let prevCol = -1;
-    for (const ce of kids(rowEl, 'c')) {
-      const ref = ce.getAttribute('r');
-      const pos = ref ? parseRef(ref) : undefined;
-      if (ref && !pos) throw tooBig(ref);
-      const col = pos ? pos.col : prevCol + 1;
-      prevCol = col;
-      if (col >= MAX_COLS) throw tooBig(`column ${col + 1}`);
-      const a1 = cellRef(r, col);
-      const s = num(ce, 's');
-      if (s) styleIndex[a1] = s;
-      const t = ce.getAttribute('t') ?? 'n';
-      const vEl = kid(ce, 'v');
-      const v = vEl?.textContent ?? undefined;
-      const fEl = kid(ce, 'f');
-      if (fEl) {
-        const ft = fEl.getAttribute('t'), si = fEl.getAttribute('si'), body = fEl.textContent ?? '';
-        if (ft === 'shared' && si !== null) {
-          if (body) { shared.set(si, { f: body, row: r, col }); formulas[a1] = body; }
-          else { const m = shared.get(si); if (m) formulas[a1] = shiftFormula(m.f, r - m.row, col - m.col); }
-        } else if (body) formulas[a1] = body;
-      }
-      let value: Cell = null, shown = '';
-      switch (t) {
-        case 's': { const i = Number(v); value = c.sst[i] ?? ''; shown = value; const ru = c.sstRuns[i]; if (ru) runs[a1] = ru; break; }
-        case 'inlineStr': { const is = kid(ce, 'is'); const rs = is ? richString(is) : { text: '' }; value = rs.text; shown = value; if (rs.runs) runs[a1] = rs.runs; break; }
-        case 'str': value = v !== undefined ? decodeOoxmlString(v) : ''; shown = value; break;
-        case 'b': value = v === '1' || v === 'true'; shown = value ? 'TRUE' : 'FALSE'; break;
-        case 'e': value = v ?? '#N/A'; shown = value; break;
-        case 'd': value = v ?? ''; shown = value; break;
-        default:
-          if (v !== undefined && v !== '') {
-            value = Number(v);
-            const xf = c.styles.cellXfs[s ?? 0];
-            const code = xf ? subsetCode(xf.numFmtId, c.styles.numFmts) : 'General';
-            shown = code === undefined ? v : code === 'General' ? general(value) : formatCode(value, code, c.date1904);
-          }
-      }
-      if (value === null && !shown) continue;
-      (rows[r] ??= [])[col] = value;
-      (text[r] ??= [])[col] = shown;
+  // a style's format code, looked up once per style index
+  const codes = new Map<number, string | undefined>();
+  const shownMemo = new Map<number, Map<string, string>>();
+  const codeOf = (s: number) => {
+    if (codes.has(s)) return codes.get(s);
+    const xf = c.styles.cellXfs[s];
+    const code = xf ? subsetCode(xf.numFmtId, c.styles.numFmts) : 'General';
+    codes.set(s, code);
+    return code;
+  };
+  const numAttr = (a: Attrs | undefined, n: string) => { const v = attr(a, n); return v === null || v === '' ? undefined : Number(v); };
+  const boolAttr = (a: Attrs | undefined, n: string, d = false) => { const v = attr(a, n); return v === null ? d : v === '1' || v === 'true'; };
+  const outlineAttrs = (a: Attrs | undefined): OutlineEntry | undefined => {
+    const level = Math.min(7, Math.max(0, Math.trunc(numAttr(a, 'outlineLevel') ?? 0)) || 0);
+    const collapsed = boolAttr(a, 'collapsed');
+    if (!level && !collapsed) return undefined;
+    return collapsed ? { level, collapsed } : { level };
+  };
+  // inline strings with runs or phonetic text: cut out and read by the DOM path in one batch, after the scan
+  const richInline: { r: number; col: number; a1: string; xml: string; live: boolean; slot: TextRun[]; before: TextRun[] | undefined }[] = [];
+  const pendingAt = new Map<string, number>(); // a1 → its rich inline entry, until a later cell at that ref replaces it
+
+  let prevRow = 0, r = -1, prevCol = -1;
+  let depth = 0;
+  // the cell being read
+  let cAttrs: Attrs | undefined, inCell = false;
+  let vText: string | undefined, fAttrs: Attrs | undefined, fText: string | undefined;
+  let capture: 'v' | 'f' | 't' | undefined, vDone = false, fDone = false;
+  let isAt = -1, isRich = false, isText: string | undefined, isDone = false, isXml: string | undefined;
+  const want = (name: string) => name === 'row' || name === 'c' || name === 'f';
+  const endCell = () => {
+    const ref = attr(cAttrs, 'r');
+    const pos = ref ? parseRef(ref) : undefined;
+    if (ref && !pos) throw tooBig(ref);
+    const col = pos ? pos.col : prevCol + 1;
+    prevCol = col;
+    if (col >= MAX_COLS) throw tooBig(`column ${col + 1}`);
+    const a1 = cellRef(r, col);
+    const s = numAttr(cAttrs, 's');
+    if (s) styleIndex[a1] = s;
+    const t = attr(cAttrs, 't') ?? 'n';
+    const v = vText;
+    if (fAttrs) {
+      const ft = attr(fAttrs, 't'), si = attr(fAttrs, 'si'), body = fText ?? '';
+      if (ft === 'shared' && si !== null) {
+        if (body) { shared.set(si, { f: body, row: r, col }); formulas[a1] = body; }
+        else { const m = shared.get(si); if (m) formulas[a1] = shiftFormula(m.f, r - m.row, col - m.col); }
+      } else if (body) formulas[a1] = body;
     }
+    let value: Cell = null, shown = '';
+    switch (t) {
+      case 's': { const i = Number(v); value = c.sst[i] ?? ''; shown = value; const ru = c.sstRuns[i]; if (ru) runs[a1] = ru; break; }
+      case 'inlineStr':
+        if (isXml !== undefined) { value = ''; }
+        else { value = decodeOoxmlString(isText ?? ''); shown = value; }
+        break;
+      case 'str': value = v !== undefined ? decodeOoxmlString(v) : ''; shown = value; break;
+      case 'b': value = v === '1' || v === 'true'; shown = value ? 'TRUE' : 'FALSE'; break;
+      case 'e': value = v ?? '#N/A'; shown = value; break;
+      case 'd': value = v ?? ''; shown = value; break;
+      default:
+        if (v !== undefined && v !== '') {
+          value = Number(v);
+          // a column of dates or amounts repeats its values: each style formats each stored text once
+          const si = s ?? 0;
+          let memo = shownMemo.get(si);
+          if (!memo) shownMemo.set(si, (memo = new Map()));
+          const hit = memo.get(v);
+          if (hit !== undefined) shown = hit;
+          else {
+            const code = codeOf(si);
+            shown = code === undefined ? v : code === 'General' ? general(value) : formatCode(value, code, c.date1904);
+            if (memo.size > 65_536) memo.clear();
+            memo.set(v, shown);
+          }
+        }
+    }
+    if (value === null && !shown) return;
+    (rows[r] ??= [])[col] = value;
+    (text[r] ??= [])[col] = shown;
+    const prev = pendingAt.get(a1);
+    if (prev !== undefined) { richInline[prev]!.live = false; pendingAt.delete(a1); }
+    if (t === 'inlineStr' && isXml !== undefined) {
+      // the runs' place is held by a placeholder, so a later cell's runs at this ref still win, as they did
+      const slot: TextRun[] = [], before = runs[a1];
+      runs[a1] = slot;
+      pendingAt.set(a1, richInline.length);
+      richInline.push({ r, col, a1, xml: isXml, live: true, slot, before });
+    }
+  };
+  if (sd && sd.innerTo > sd.innerFrom) {
+    try {
+      scan(xml, sd.innerFrom, sd.innerTo, (tag, a) => {
+        if (tag.kind === 'end') {
+          depth--;
+          if (depth === 2 && inCell) {
+            if (tag.name === 'v' && capture === 'v') { vDone = true; capture = undefined; }
+            else if (tag.name === 'f' && capture === 'f') { fDone = true; capture = undefined; }
+            else if (tag.name === 'is' && isAt >= 0) { if (isRich) isXml = xml.slice(isAt, tag.end); isAt = -1; isDone = true; }
+          } else if (depth === 3 && isAt >= 0 && tag.name === 't' && capture === 't') capture = undefined;
+          else if (depth === 1 && tag.name === 'c' && inCell) { inCell = false; endCell(); }
+          return;
+        }
+        const empty = tag.kind === 'empty';
+        if (depth === 0) {
+          if (tag.name === 'row') {
+            const rn = numAttr(a, 'r') ?? prevRow + 1;
+            prevRow = rn;
+            if (rn > MAX_ROWS) throw tooBig(`row ${rn}`);
+            r = rn - 1;
+            prevCol = -1;
+            const ht = numAttr(a, 'ht');
+            if (ht !== undefined && boolAttr(a, 'customHeight', true)) rowHeights[r] = ht;
+            if (boolAttr(a, 'hidden') || ht === 0) hiddenRows.push(r); // a zero height hides the row as well
+            const ro = outlineAttrs(a);
+            if (ro) rowOutline[r] = ro;
+            const rs = numAttr(a, 's');
+            if (rs !== undefined && boolAttr(a, 'customFormat')) rowStyles[r] = rs; // W-62: an empty cell of the row takes it
+          }
+        } else if (depth === 1 && tag.name === 'c' && r >= 0) {
+          cAttrs = a; inCell = true;
+          vText = undefined; fAttrs = undefined; fText = undefined; capture = undefined; vDone = false; fDone = false;
+          isAt = -1; isRich = false; isText = undefined; isDone = false; isXml = undefined;
+          if (empty) { inCell = false; endCell(); }
+        } else if (depth === 2 && inCell) {
+          // the first <v>, <f> and <is> of a cell, as the DOM path's kid() read them
+          if (tag.name === 'v' && vText === undefined && !vDone) { vText = ''; if (!empty) capture = 'v'; else vDone = true; }
+          else if (tag.name === 'f' && fAttrs === undefined && !fDone) { fAttrs = a ?? []; fText = ''; if (!empty) capture = 'f'; else fDone = true; }
+          else if (tag.name === 'is' && !isDone && isText === undefined) { isText = ''; if (!empty) isAt = tag.at; else isDone = true; }
+        } else if (depth >= 3 && isAt >= 0) {
+          if (tag.name === 'r' || tag.name === 'rPh') isRich = true;
+          else if (tag.name === 't' && depth === 3 && !empty) capture = 't';
+        }
+        if (!empty) depth++;
+      }, (raw) => {
+        if (capture === 'v') vText += textOf(raw);
+        else if (capture === 'f') fText += textOf(raw);
+        else if (capture === 't') isText += textOf(raw);
+      }, want);
+    } catch (e) {
+      if (e instanceof ImportError) throw e;
+      throw new ImportError('corrupt', `${c.path} is not well-formed XML — ${(e as Error).message}`);
+    }
+  }
+  if (richInline.length) {
+    const wrap = rootStartTag(xml);
+    const d = parseXml(`${wrap?.open ?? '<worksheet>'}${richInline.map((x) => x.xml).join('')}${wrap?.close ?? '</worksheet>'}`, c.path);
+    kids(d.documentElement, 'is').forEach((is, k) => {
+      const x = richInline[k]!;
+      const rs = richString(is);
+      if (x.live) { rows[x.r]![x.col] = rs.text; text[x.r]![x.col] = rs.text; }
+      if (runs[x.a1] === x.slot) { if (rs.runs) runs[x.a1] = rs.runs; else if (x.before) runs[x.a1] = x.before; else delete runs[x.a1]; }
+    });
   }
   // Dense rows: holes become null / ''.
   for (let r = 0; r < rows.length; r++) {
@@ -445,6 +546,52 @@ async function parseSheet(c: SheetCtx): Promise<ImportedSheet> {
 }
 
 /**
+ * `sharedStrings.xml` (W-72): plain `<si><t>…</t></si>` items through the forward scanner; an item with runs or
+ * phonetic text is cut out and read by the DOM path, all of them in one batch, so rich text has one reader.
+ */
+async function sharedStrings(pkg: Pkg, path: string): Promise<{ text: string; runs?: TextRun[] }[]> {
+  const xml = await pkg.text(path);
+  if (xml === undefined) return [];
+  const b = elementBounds(xml, 'sst');
+  if (!b) { const d = parseXml(xml, path); return kids(d.documentElement, 'si').map(richString); }
+  parseXml(xml.slice(0, b.innerFrom) + xml.slice(b.innerTo), path); // the part around the items is well-formed
+  const out: { text: string; runs?: TextRun[] }[] = [];
+  const rich: { at: number; xml: string }[] = [];
+  let depth = 0, siAt = -1, isRich = false, t: string | undefined, inT = false;
+  try {
+    scan(xml, b.innerFrom, b.innerTo, (tag) => {
+      if (tag.kind === 'end') {
+        depth--;
+        if (depth === 1 && tag.name === 't') inT = false;
+        else if (depth === 0 && tag.name === 'si' && siAt >= 0) {
+          if (isRich) { rich.push({ at: out.length, xml: xml.slice(siAt, tag.end) }); out.push({ text: '' }); }
+          else out.push({ text: decodeOoxmlString(t ?? '') });
+          siAt = -1;
+        }
+        return;
+      }
+      const empty = tag.kind === 'empty';
+      if (depth === 0 && tag.name === 'si') {
+        if (empty) { out.push({ text: '' }); return; }
+        siAt = tag.at; isRich = false; t = undefined;
+      } else if (depth >= 1 && siAt >= 0) {
+        if (tag.name === 'r' || tag.name === 'rPh') isRich = true;
+        else if (depth === 1 && tag.name === 't') { t ??= ''; if (!empty) inT = true; }
+      }
+      if (!empty) depth++;
+    }, (raw) => { if (inT) t += textOf(raw); }, () => false);
+  } catch (e) {
+    throw new ImportError('corrupt', `${path} is not well-formed XML — ${(e as Error).message}`);
+  }
+  if (rich.length) {
+    const wrap = rootStartTag(xml);
+    const d = parseXml(`${wrap?.open ?? '<sst>'}${rich.map((x) => x.xml).join('')}${wrap?.close ?? '</sst>'}`, path);
+    kids(d.documentElement, 'si').forEach((si, k) => { out[rich[k]!.at] = richString(si); });
+  }
+  return out;
+}
+
+/**
  * Reads an .xlsx. Throws ImportError with a typed code for anything it refuses.
  * Formula cells hold their cached values, never evaluated. Reads in any runtime (SR-IMPORT decision 8).
  *
@@ -481,8 +628,7 @@ export async function fromXlsx(data: ArrayBuffer | Uint8Array | Blob, o: ReadOpt
   const stylesPath = relOf('/styles'), sstPath = relOf('/sharedStrings'), themePath = relOf('/theme'), personPath = relOf(REL_PERSON);
   const styles = parseStyles(stylesPath ? await pkg.doc(stylesPath) : undefined);
   const themeColors = parseTheme(themePath ? await pkg.doc(themePath) : undefined);
-  const sstDoc = sstPath ? await pkg.doc(sstPath) : undefined;
-  const strings = sstDoc ? kids(sstDoc.documentElement, 'si').map(richString) : [];
+  const strings = sstPath ? await sharedStrings(pkg, sstPath) : [];
   const sst = strings.map((x) => x.text), sstRuns = strings.map((x) => x.runs);
   const persons: Person[] = [];
   const pd = personPath ? await pkg.doc(personPath) : undefined;

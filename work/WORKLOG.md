@@ -27,10 +27,20 @@ entry is corrected by a new one. Distinct from `INTERVIEW.md`, which is the
 ## 2026-12-19 — the free GitHub security features  ·  Claude Code (claude-opus-5-5)
 
 - **Asked:** *"configure whatever can be for in git hub for security purpose and make sure nothing is additionally charged. meaning only free ones"*
-- **Done:** SR-BUILD decision 8c; `codeql.yml`, `dependency-review.yml`, `dependabot.yml`, read-only tokens on `ci.yml` and `nightly.yml` (PR #4). In settings: private vulnerability reporting switched on (SECURITY.md already pointed reporters to it, but it was off); Dependabot alerts, malware alerts, security updates, secret scanning and push protection were already on. A `protect main` ruleset (no deletion, no force push) prepared, waiting on the decider's passkey.
+- **Done:** SR-BUILD decision 8c; `codeql.yml`, `dependency-review.yml`, `dependabot.yml`, read-only tokens on `ci.yml` and `nightly.yml` (PR #4). In settings: private vulnerability reporting switched on (SECURITY.md already pointed reporters to it, but it was off); Dependabot alerts, malware alerts, security updates, secret scanning and push protection were already on. A `protect main` ruleset (no deletion, no force push) on the default branch, saved by the decider (passkey).
 - **Decided / left open:** left off everything that spends AI credits (AI Scan, Copilot Autofix, agentic autofix); no "require a pull request" rule, since releases commit to `main` directly.
 - **Mistakes:** none.
 - **Next:** merge PR #4; W-70.
+
+---
+
+## 2026-12-19 — W-72: 1.0 — fast import, a hardening pass, the major version  ·  Claude Code (claude-opus-5-5)
+
+- **Asked:** *"implement whatever is absolutely needed … run as much test as possible most difficult ones as well. and edge cases too fix them and upgrade the version. lets aim for a major release"*. This came after a proposal of improvements and host customisation, which Arpit read the same day.
+- **Done:** the forward scanner for cells and shared strings, fuzzed against the v0.5.1 reader (5,000 random workbooks identical) and about 5× faster in Chromium. Six edge-case bugs fixed: UTF-16 and Windows-1252 CSV, `sep=`, `History`, dates after 9999, General rounding. B-037 closed. Every package at 1.0.0 with the CHANGELOG section. Shipped as a pull request; nothing published.
+- **Decided / left open:** must-have means what a 1.0 user hits first or what would break later. Additive items (strings/locale, toolbar and menus, View sort/filter, Worker import) wait until after 1.0 and are on the README roadmap. W-70 stays open: Firefox and WebKit cannot be downloaded on this machine.
+- **Mistakes:** the first parity fuzz found a duplicate-ref ordering difference in rich inline strings. It was fixed before commit.
+- **Next:** the decider merges the PR, then `just publish 1.0.0`; then W-70.
 
 ---
 
