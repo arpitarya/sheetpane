@@ -7,7 +7,7 @@ description: "How the monorepo installs, type-checks, builds, tests, runs in CI 
 status: accepted
 date: 2026-10-18
 feature: the monorepo toolchain
-owns: [package.json, pnpm-lock.yaml, pnpm-workspace.yaml, justfile, tsconfig.base.json, tsconfig.json, vitest.config.ts, test/, scripts/build-grid-css.mjs, scripts/pack-check.mjs, scripts/release.mjs, scripts/npm-trust.sh, scripts/check-version-parity.mjs, scripts/smoke-built.mjs, scripts/release-notes.mjs, scripts/test-durations.mjs, .github/actions/, RELEASING.md, scripts/serve.mjs, scripts/demo-check.mjs, scripts/demo-packed.mjs, scripts/build-site.mjs, scripts/build-llms.mjs, scripts/build-manifest.mjs, scripts/build-starters.mjs, scripts/build-starters.d.mts, llms.txt, llms-full.txt, examples/, README.md, .github/workflows/]
+owns: [package.json, pnpm-lock.yaml, pnpm-workspace.yaml, justfile, tsconfig.base.json, tsconfig.json, vitest.config.ts, test/, scripts/build-grid-css.mjs, scripts/pack-check.mjs, scripts/release.mjs, scripts/npm-trust.sh, scripts/check-version-parity.mjs, scripts/smoke-built.mjs, scripts/release-notes.mjs, scripts/test-durations.mjs, .github/actions/, RELEASING.md, scripts/serve.mjs, scripts/demo-check.mjs, scripts/demo-packed.mjs, scripts/build-site.mjs, scripts/build-llms.mjs, scripts/build-manifest.mjs, scripts/build-starters.mjs, scripts/build-starters.d.mts, llms.txt, llms-full.txt, examples/, README.md, .github/workflows/, .github/dependabot.yml]
 laws: [L2, L4, L5, L8, L10]
 timestamp: 2026-10-19T15:00:00Z
 content_sha: ""
@@ -221,6 +221,18 @@ pnpm and a justfile; the testing verdict chose the runner.
     `create-sheetpane` READMEs, `llms.txt` and the setup skill link the live
     playground (`https://arpitarya.github.io/sheetpane/`, decision 8) and the
     starters.
+8c. **Security, free tier only (Arpit, 2026-12-19: "only free ones"):**
+    every workflow's token is `contents: read` unless a job needs more;
+    `.github/workflows/codeql.yml` runs CodeQL (`security-extended`) over
+    JavaScript/TypeScript and the workflows on pushes and PRs to `main` and
+    weekly; `.github/workflows/dependency-review.yml` fails a PR that brings in
+    a dependency with a known high-severity advisory or a non-FOSS licence
+    (L2); `.github/dependabot.yml` opens weekly grouped bumps for npm and
+    GitHub Actions. The repository settings carry the rest — Dependabot
+    alerts and security updates, secret scanning with push protection, and
+    private vulnerability reporting (which `SECURITY.md` points reporters
+    to). All are free because the repository is public; nothing here uses
+    GitHub Advanced Security or paid minutes.
 9. **Release** (`RELEASING.md` is the walkthrough): `just release <version>`
    — clean tree required; every package set to the version
    (`scripts/release.mjs`, which then rebuilds the starters, the Claude Code

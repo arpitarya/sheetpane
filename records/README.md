@@ -193,7 +193,7 @@ directions.
 | `scripts/release-notes.mjs` | SR-BUILD | a version's CHANGELOG section, the GitHub Release note |
 | `scripts/smoke-built.mjs` | SR-BUILD | the built packages installed from tarballs and imported in Node |
 | `RELEASING.md` | SR-BUILD | how a release is cut; the decider's one-time npm steps |
-| `.github/workflows/` | SR-BUILD | CI on every push (three OSes); the three-engine nightly; the publish on a GitHub Release |
+| `.github/workflows/`, `.github/dependabot.yml` | SR-BUILD | CI on every push (three OSes); the three-engine nightly; the publish on a GitHub Release; CodeQL, dependency review and Dependabot (decision 8c) |
 | `.github/actions/` | SR-BUILD | the setup every CI job shares: Node, pnpm, the cached store and Chromium |
 | `scripts/test-durations.mjs` | SR-BUILD | each test file's time, which balances CI's shards |
 | `scripts/serve.mjs` | SR-BUILD | the demos' static server |
