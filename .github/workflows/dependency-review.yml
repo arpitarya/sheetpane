@@ -1,0 +1,20 @@
+# Dependency review (SR-BUILD decision 8c): a PR that adds or bumps a dependency with a known
+# high-severity vulnerability, or under a licence that is not free and open source (L2), fails.
+# Free on a public repository.
+name: dependency-review
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          deny-licenses: AGPL-1.0-only, AGPL-1.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later, SSPL-1.0, BUSL-1.1, Elastic-2.0
+          comment-summary-in-pr: on-failure
