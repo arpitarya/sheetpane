@@ -43,6 +43,7 @@ const ALLOW_THROW: { file: string; expr: string; reason: string }[] = [
   { file: 'packages/import/src/xlsx.ts', expr: 'e;', reason: 'mapZipError: an error that is not an ExportError is an internal failure, rethrown unchanged' },
   { file: 'packages/formulas/src/model.ts', expr: 'e;', reason: 'loadEngine rethrows the engine failure after clearing its cache; the caller logs SP-5202 or SP-5201' },
   { file: 'packages/import/src/minixml.ts', expr: 'new Error(', reason: 'the built-in XML reader says what is malformed; parseXml (dom.ts) catches it and throws ImportError corrupt, SP-1007' },
+  { file: 'packages/import/src/scan.ts', expr: 'new Error(', reason: 'the forward scanner says what is malformed; xlsx.ts catches it and throws ImportError corrupt, SP-1007 (W-72)' },
 ];
 const ALLOW_CONSOLE: { file: string; expr: string; reason: string }[] = [];
 
