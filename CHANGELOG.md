@@ -8,6 +8,37 @@ Newest first. The specs are the records in [`records/`](records/README.md).
 
 ## Unreleased
 
+## 1.0.0 — the first major release: large workbooks open several times faster, plus a hardening pass (2026-12-19)
+
+The API is the one 0.5 shipped, now stable under semver. Large `.xlsx` files read
+several times faster, CSV files from Windows and other tools open with the right
+characters, and a hardening pass fixed the edge cases listed below.
+
+```bash
+npm i @sheetpane/grid@1.0.0
+```
+
+**Before you upgrade from 0.5.x:**
+
+- `toXlsx` refuses a sheet named `History` (any case) with SP-2001, because Excel reserves that name. A CSV file named `History.csv` now opens as the sheet `History_`.
+- A CSV whose bytes are not valid UTF-8 is now read as Windows-1252, not with replacement characters. A CSV starting with Excel's `sep=;` line uses that delimiter and drops the line.
+- In `<sheetpane-errors>`, error rows no longer carry an `aria-label`. Each row is named by its own text, which starts with a visually hidden *Error n, Sheet:*. The filter chips' names now start with their visible text: *All 4, every severity*, *2 errors*, *Passed 3 cells*. A test that read those labels needs updating.
+
+### Changed
+
+- `@sheetpane/import`: a sheet's cells and the shared strings are read by a forward scanner (`scan.ts`) instead of a DOM. The rest of each part still goes through `DOMParser` or the built-in reader. A 200,000-cell sheet reads about 5× faster in Chromium; 1M cells read in about 1.6 s in Node. Each style formats a repeated value once. The v0.5.1 reader is kept as a test oracle: 5,000 random workbooks read identically, and malformed XML is still refused as `corrupt` (W-72).
+- `@sheetpane/grid`: `<sheetpane-errors>` passes axe's label-in-name rule (WCAG 2.5.3) everywhere, and no test turns that rule off any more (closes B-037).
+
+### Added
+
+- `@sheetpane/import`: `decodeCsv(bytes)`. It honours UTF-8, UTF-16LE and UTF-16BE byte-order marks; without one it reads valid UTF-8 as UTF-8 and anything else as Windows-1252. A UTF-16 CSV with no name is no longer refused as binary.
+
+### Fixed
+
+- A date serial after 31 December 9999 now shows `########`, as Excel shows it, instead of a year-10000 date.
+- `General` switches to scientific when rounding carries past 11 digits: `99999999999.5` shows as `1E+11`, not `100000000000`.
+- A duplicate cell reference holding rich inline text keeps the same value and runs it always did. This case was found by the parity fuzzer.
+
 ## 0.5.1 — contributing, security and conduct docs; no change to the packages (2026-10-20)
 
 The package code is the same as 0.5.0. The repository is ready for outside

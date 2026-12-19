@@ -24,6 +24,16 @@ entry is corrected by a new one. Distinct from `INTERVIEW.md`, which is the
 
 ---
 
+## 2026-12-19 — W-72: 1.0 — fast import, a hardening pass, the major version  ·  Claude Code (claude-opus-5-5)
+
+- **Asked:** *"implement whatever is absolutely needed … run as much test as possible most difficult ones as well. and edge cases too fix them and upgrade the version. lets aim for a major release"*. This came after a proposal of improvements and host customisation, which Arpit read the same day.
+- **Done:** the forward scanner for cells and shared strings, fuzzed against the v0.5.1 reader (5,000 random workbooks identical) and about 5× faster in Chromium. Six edge-case bugs fixed: UTF-16 and Windows-1252 CSV, `sep=`, `History`, dates after 9999, General rounding. B-037 closed. Every package at 1.0.0 with the CHANGELOG section. Shipped as a pull request; nothing published.
+- **Decided / left open:** must-have means what a 1.0 user hits first or what would break later. Additive items (strings/locale, toolbar and menus, View sort/filter, Worker import) wait until after 1.0 and are on the README roadmap. W-70 stays open: Firefox and WebKit cannot be downloaded on this machine.
+- **Mistakes:** the first parity fuzz found a duplicate-ref ordering difference in rich inline strings. It was fixed before commit.
+- **Next:** the decider merges the PR, then `just publish 1.0.0`; then W-70.
+
+---
+
 ## 2026-10-20 — 0.5.1 released: the repo docs, no change to the packages  ·  Claude Code (claude-opus-5-5)
 
 - **Asked:** *commit everything, and release a new patch version.*

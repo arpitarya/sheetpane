@@ -289,11 +289,14 @@ the store and the contract are the contract verdict's and
   `readonly`; ↓ ↑ Home End Enter Tab; 250 edits in pages of 100; L7 both
   ways; axe with links and in View).
 
-- **Known gap (found by W-55):** axe's label-in-name rule (WCAG 2.5.3) fails
-  on every row and filter in the browser's default font. For example,
-  *All 4* is named *All severities: 4*. The host-font axe test passes only
-  because of the font, and the W-55 axe test turns that one rule off and
-  says why. Not fixed yet.
+- **Accessible names match the screen (W-72, closes B-037):** every chip and
+  row passes axe's label-in-name rule (WCAG 2.5.3) and no axe test turns it
+  off. A chip's `aria-label` starts with its visible text (*All 4, every
+  severity*, *Passed 3 cells*, *2 errors*); a glyph before the count is
+  `aria-hidden`, and the note chip's *i*, a letter, is drawn by CSS
+  (`data-glyph`) so it is not part of the visible text. An error row has no
+  `aria-label`: it is named by its own text, led by a visually hidden
+  *Error n (status), Sheet:* so the number, status and sheet are still heard.
 
 ### Alternatives considered
 

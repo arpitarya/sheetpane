@@ -1,5 +1,6 @@
 // fromCsv: one CSV in, one sheet out (reading verdict decision 3): delimiter
-// detected among , ; tab; UTF-8 with or without BOM; CRLF, LF, CR; RFC 4180 quotes.
+// detected among , ; tab (or named by Excel's `sep=` line); UTF-8 with or without BOM, UTF-16 with a BOM,
+// Windows-1252 when the bytes are not UTF-8; CRLF, LF, CR; RFC 4180 quotes.
 import { MAX_COLS, MAX_ROWS, type Cell } from '@sheetpane/export';
 import { ImportError } from './errors.js';
 import type { ImportedWorkbook } from './types.js';
@@ -94,7 +95,23 @@ export function parseCsv(text: string, d: Delimiter): string[][] {
  */
 export function sheetNameFrom(file: string | undefined): string {
   const base = (file ?? '').replace(/^.*[\\/]/, '').replace(/\.csv$/i, '').replace(/[[\]:*?/\\]/g, '_').replace(/^'+|'+$/g, '').trim().slice(0, 31).trim();
+  if (base.toLowerCase() === 'history') return `${base}_`; // Excel reserves "History" (W-73)
   return base || 'Sheet1';
+}
+
+/**
+ * A CSV file's bytes as text (W-73): a UTF-8, UTF-16LE or UTF-16BE byte-order mark is honoured; without one the bytes
+ * are UTF-8 when they are valid UTF-8, and Windows-1252 otherwise — what Excel on Windows writes for "CSV" — so a
+ * file saved in a Western code page opens with its accents instead of replacement characters.
+ *
+ * @param bytes - The file's bytes.
+ * @returns The text, its byte-order mark kept for the caller to drop.
+ */
+export function decodeCsv(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { /* not UTF-8 */ }
+  try { return new TextDecoder('windows-1252').decode(bytes); } catch { return new TextDecoder('utf-8').decode(bytes); }
 }
 
 /**
@@ -107,9 +124,13 @@ export function sheetNameFrom(file: string | undefined): string {
  * @see https://github.com/arpitarya/sheetpane/blob/main/records/0104_IMPORT.md
  */
 export async function fromCsv(input: string | Blob, o: CsvOptions = {}): Promise<ImportedWorkbook> {
-  let text = typeof input === 'string' ? input : new TextDecoder('utf-8').decode(await input.arrayBuffer());
+  let text = typeof input === 'string' ? input : decodeCsv(new Uint8Array(await input.arrayBuffer()));
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
-  const delimiter = o.delimiter ?? detectDelimiter(text);
+  // Excel's `sep=` first line names the delimiter and is not data (W-73)
+  const sep = /^sep=(.?)(?:\r\n|\r|\n|$)/i.exec(text);
+  let named: Delimiter | undefined;
+  if (sep) { text = text.slice(sep[0].length); if ((CANDIDATES as string[]).includes(sep[1]!)) named = sep[1] as Delimiter; }
+  const delimiter = o.delimiter ?? named ?? detectDelimiter(text);
   const raw = parseCsv(text, delimiter);
   const rows: Cell[][] = raw.map((r) => (r.length === 1 && r[0] === '' ? [] : r.map((s) => (s === '' ? null : s))));
   const name = sheetNameFrom(o.name ?? (typeof File !== 'undefined' && input instanceof File ? input.name : undefined));

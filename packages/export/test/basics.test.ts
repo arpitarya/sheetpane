@@ -50,3 +50,14 @@ describe('shiftFormula', () => {
     ['A1', -1, 0, '#REF!'],
   ])('%s by (%i, %i)', (f, dr, dc, want) => expect(shiftFormula(f, dr, dc)).toBe(want));
 });
+
+describe('sheet names Excel refuses (W-73)', () => {
+  it('"History" in any case is reserved', async () => {
+    const { toXlsx, ExportError } = await import('../src/index.js');
+    for (const name of ['History', 'history', 'HISTORY']) {
+      await expect(toXlsx({ sheets: [{ name, rows: [[1]] }] })).rejects.toMatchObject({ code: 'sheet-name' });
+    }
+    await expect(toXlsx({ sheets: [{ name: 'Histories', rows: [[1]] }] })).resolves.toBeInstanceOf(Uint8Array);
+    expect(ExportError).toBeDefined();
+  });
+});
