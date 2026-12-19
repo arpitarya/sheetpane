@@ -5883,6 +5883,8 @@ pnpm and a justfile; the testing verdict chose the runner.
     (L2); `.github/dependabot.yml` opens weekly grouped bumps for npm and
     GitHub Actions. `.github/workflows/scorecard.yml` runs OpenSSF
     Scorecard weekly and on pushes to `main`, its findings in the Security tab.
+    Third-party actions are pinned to a full commit SHA with the version in a
+    comment (Dependabot updates both); `actions/*` and `github/*` stay on tags.
     The repository settings carry the rest — Dependabot
     alerts and security updates, secret scanning with push protection, and
     private vulnerability reporting (which `SECURITY.md` points reporters

@@ -37,7 +37,7 @@ entry is corrected by a new one. Distinct from `INTERVIEW.md`, which is the
 ## 2026-12-19 — the rest of the free Security and quality settings  ·  Claude Code (claude-opus-5-5)
 
 - **Asked:** *"enable whatever we can. This is a public repo, so enable everything that is possible."*
-- **Done:** Copilot Autofix for CodeQL alerts switched on (no AI credits on a public repo); `scorecard.yml` (OpenSSF Scorecard) added; SR-BUILD 8c updated. Checked and already right: every Security-tab feature enabled, default workflow token read-only, Actions may not approve PRs, first-time contributors need approval to run workflows.
+- **Done:** Copilot Autofix for CodeQL alerts switched on (no AI credits on a public repo); `scorecard.yml` (OpenSSF Scorecard) added; the three third-party actions (`ossf/scorecard-action`, `pnpm/action-setup`, `taiki-e/install-action`) pinned to commit SHAs after CodeQL flagged the tag; SR-BUILD 8c updated. Checked and already right: every Security-tab feature enabled, default workflow token read-only, Actions may not approve PRs, first-time contributors need approval to run workflows.
 - **Decided / left open:** still off because they bill: AI Scan (three switches) and agentic autofix (AI credits), GitHub Code Quality (Team/Enterprise only). Not switched on: "require actions pinned to a full SHA", which would refuse every current workflow until each `uses:` is pinned.
 - **Mistakes:** none.
 - **Next:** triage the open code scanning and Dependabot alerts; W-70.
