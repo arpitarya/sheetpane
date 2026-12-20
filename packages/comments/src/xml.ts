@@ -2,6 +2,14 @@
 // and in Node, so no DOMParser. The plugin has no runtime dependency, so these
 // few are its own (the same shapes as @sheetpane/export's).
 
+/** `s` with every regular-expression metacharacter escaped, so it matches itself. */
+export const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** `tag` with ` name="value"` added before its `>` or `/>` — the trailing whitespace is cut by index, not by `\s*` before an anchored end (CodeQL js/polynomial-redos). */
+export function appendAttr(tag: string, name: string, escaped: string): string {
+  const m = /(\/?)>$/.exec(tag);
+  if (!m) return tag;
+  return `${tag.slice(0, m.index).trimEnd()} ${name}="${escaped}"${m[1]}>`;
+}
 export const escText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export const escAttr = (s: string) => escText(s).replace(/"/g, '&quot;').replace(/\r?\n/g, '&#10;');
 /** Characters XML 1.0 forbids (C0 controls other than tab, LF, CR; lone surrogates; U+FFFE/F). */
@@ -18,16 +26,16 @@ export function unesc(s: string): string {
 
 /** An attribute's unescaped value; `name` may be `*:id` for any prefix. */
 export function attr(tag: string, name: string): string | undefined {
-  const n = name.startsWith('*:') ? `[\\w.-]+:${name.slice(2)}` : name.replace(/[.:]/g, '\\$&');
+  const n = name.startsWith('*:') ? `[\\w.-]+:${reEscape(name.slice(2))}` : reEscape(name);
   const m = new RegExp(`\\s${n}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag);
   return m ? unesc(m[1] ?? m[2] ?? '') : undefined;
 }
 
 /** Sets (or adds) an attribute on an opening or empty tag. */
 export function withAttr(tag: string, name: string, value: string): string {
-  const re = new RegExp(`(\\s${name.replace(/[.:]/g, '\\$&')}\\s*=\\s*)(?:"[^"]*"|'[^']*')`);
+  const re = new RegExp(`(\\s${reEscape(name)}\\s*=\\s*)(?:"[^"]*"|'[^']*')`);
   if (re.test(tag)) return tag.replace(re, `$1"${escAttr(value)}"`);
-  return tag.replace(/\s*(\/?)>$/, ` ${name}="${escAttr(value)}"$1>`);
+  return appendAttr(tag, name, escAttr(value));
 }
 
 export interface Rel { id: string; type: string; target: string; external: boolean }

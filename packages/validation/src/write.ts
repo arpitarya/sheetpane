@@ -67,7 +67,7 @@ export type MappedRule =
   | { dv?: undefined; skip: { code: SpCode; reason: UnwrittenReason; detail: string } }
   | undefined;
 
-const NUM = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+const NUM = /^[+-]?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i;
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 const LIST_MAX = 255, TITLE_MAX = 32, MESSAGE_MAX = 255;
 /** Excel's largest number: the bound of a "any number" rule. */

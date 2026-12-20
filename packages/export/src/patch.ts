@@ -11,7 +11,7 @@ import { applyStructure } from './restructure.js';
 import type { StructureOp } from './structure.js';
 import { checkCell } from './validate.js';
 import { cellXml, paneXml, stylesXml } from './xlsx.js';
-import { escapeAttr, fromUtf8, unescapeXml, utf8 } from './xml.js';
+import { appendAttr, escapeAttr, fromUtf8, reEscape, unescapeXml, utf8 } from './xml.js';
 import { DEFAULT_LIMITS, inflateEntry, readZip, writeZip, type WriteOptions, type ZipEntry, type ZipInput, type ZipLimits } from './zip.js';
 
 /** What an `exportPatch` hook (a plugin) may do inside `patchXlsx`, after the core has written its changes. */
@@ -111,6 +111,24 @@ export function resolveTarget(fromPart: string, target: string): string {
   return out.join('/');
 }
 
+/** An opening tag's text up to its `>` or `/>`, without the `/` or the whitespace before it — read by index, not by `\s*\/$` (CodeQL js/polynomial-redos). */
+function openTagHead(el: string): string {
+  let head = el.slice(0, el.indexOf('>'));
+  if (head.endsWith('/')) head = head.slice(0, -1);
+  if (head.endsWith('/')) head = head.slice(0, -1).trimEnd();
+  return head;
+}
+/** A tag rewritten as an empty one, `<… />` → `<…/>`; the whitespace before the end is cut by index. */
+function asEmptyTag(tag: string): string {
+  const m = /\/?>$/.exec(tag);
+  return m ? `${tag.slice(0, m.index).trimEnd()}/>` : tag;
+}
+/** `xml` without the first tag `re` finds for which `hit` is true. */
+function removeFirstTag(xml: string, re: RegExp, hit: (tag: string) => boolean): string {
+  const m = [...xml.matchAll(re)].find((x) => hit(x[0]));
+  return m ? xml.slice(0, m.index) + xml.slice(m.index + m[0].length) : xml;
+}
+
 /**
  * An attribute's unescaped value; `name` may be `*:id` for any namespace prefix.
  *
@@ -119,7 +137,7 @@ export function resolveTarget(fromPart: string, target: string): string {
  * @returns The value, or `undefined` when the attribute is absent.
  */
 export function getAttr(tag: string, name: string): string | undefined {
-  const n = name.startsWith('*:') ? `[\\w.-]+:${name.slice(2)}` : name.replace(/[.:]/g, '\\$&');
+  const n = name.startsWith('*:') ? `[\\w.-]+:${reEscape(name.slice(2))}` : reEscape(name);
   const m = new RegExp(`\\s${n}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag);
   return m ? unescapeXml(m[1] ?? m[2] ?? '') : undefined;
 }
@@ -133,9 +151,9 @@ export function getAttr(tag: string, name: string): string | undefined {
  * @returns The rewritten tag.
  */
 export function setAttr(tag: string, name: string, value: string): string {
-  const re = new RegExp(`(\\s${name.replace(/[.:]/g, '\\$&')}\\s*=\\s*)(?:"[^"]*"|'[^']*')`);
+  const re = new RegExp(`(\\s${reEscape(name)}\\s*=\\s*)(?:"[^"]*"|'[^']*')`);
   if (re.test(tag)) return tag.replace(re, `$1"${escapeAttr(value)}"`);
-  return tag.replace(/\s*(\/?)>$/, ` ${name}="${escapeAttr(value)}"$1>`);
+  return appendAttr(tag, name, escapeAttr(value));
 }
 
 /**
@@ -146,7 +164,7 @@ export function setAttr(tag: string, name: string, value: string): string {
  * @returns The tag without it.
  */
 export function removeAttr(tag: string, name: string): string {
-  return tag.replace(new RegExp(`\\s${name.replace(/[.:]/g, '\\$&')}\\s*=\\s*(?:"[^"]*"|'[^']*')`), '');
+  return tag.replace(new RegExp(`\\s${reEscape(name)}\\s*=\\s*(?:"[^"]*"|'[^']*')`), '');
 }
 
 /** One `<Relationship>` of a rels part. */
@@ -423,7 +441,7 @@ export function setPane(xml: string, f: { rows: number; cols: number }): string 
     const at = xml.search(new RegExp(`<${P}(sheetFormatPr|cols|sheetData)\\b`));
     return xml.slice(0, at) + el + xml.slice(at);
   }
-  const open = /^<[^>]*?(?=\/?>)/.exec(view[0])![0].replace(/\s*\/$/, '');
+  const open = openTagHead(view[0]);
   const inner = view[1] === '/>' ? '' : view[0].slice(view[0].indexOf('>') + 1, view[0].lastIndexOf('<'));
   const kept = inner.replace(new RegExp(`<${P}pane\\b[^>]*/>`), '').replace(new RegExp(`<${P}selection\\b[^>]*\\bpane="(?:bottomRight|bottomLeft|topRight)"[^>]*/>`, 'g'), '');
   return xml.replace(view[0], `${open}>${pane}${kept}</${P}sheetView>`);
@@ -518,7 +536,7 @@ function appendDxfs(styles: string, dxfs: Dxf[]): string {
   const P = /<(\w+:)?styleSheet\b/.exec(styles)?.[1] ?? '';
   const { m, count } = dxfsBlock(styles, P);
   const items = (m?.[1] ?? '') + dxfs.map((d) => dxfXml(d, P)).join('');
-  const el = `<${P}dxfs count="${count + dxfs.length}">${items}</${P}dxfs>`;
+  const el = `<${P}dxfs count="${Number(count) + dxfs.length}">${items}</${P}dxfs>`;
   if (m) return styles.replace(m[0], el);
   for (const n of AFTER_DXFS) {
     const i = styles.search(new RegExp(`<${P}${n}\\b`));
@@ -633,7 +651,7 @@ function setColsHidden(xml: string, sheet: string, hidden: number[] | undefined,
   let top = 0;
   for (const m of (cur?.[1] ?? '').matchAll(new RegExp(`<${P}col\\b[^>]*?/?>`, 'g'))) {
     const min = Math.max(1, Number(getAttr(m[0], 'min') ?? 1)), max = Math.min(Number(getAttr(m[0], 'max') ?? min), MAX_COLS);
-    const rest = removeAttr(removeAttr(m[0], 'min'), 'max').replace(/\s*\/?>$/, '/>');
+    const rest = asEmptyTag(removeAttr(removeAttr(m[0], 'min'), 'max'));
     for (let c = min; c <= max; c++) tmpl[c] = rest;
     top = Math.max(top, max);
   }
@@ -905,9 +923,10 @@ async function dropCalcChain(parts: Parts, wbPath: string): Promise<void> {
   if (!chain) return;
   const target = resolveTarget(wbPath, chain.target);
   parts.remove(target);
-  parts.write(relsPath, rels!.replace(new RegExp(`<(?:\\w+:)?Relationship\\b[^>]*\\sId="${chain.id}"[^>]*>`), ''));
+  // found by comparing attribute values, not by putting the file's own text into a RegExp
+  parts.write(relsPath, removeFirstTag(rels!, /<(?:\w+:)?Relationship\b[^>]*>/g, (t) => getAttr(t, 'Id') === chain.id));
   const ct = await parts.text('[Content_Types].xml');
-  if (ct) parts.write('[Content_Types].xml', ct.replace(new RegExp(`<(?:\\w+:)?Override\\b[^>]*PartName="/${target.replace(/[.]/g, '\\.')}"[^>]*>`), ''));
+  if (ct) parts.write('[Content_Types].xml', removeFirstTag(ct, /<(?:\w+:)?Override\b[^>]*>/g, (t) => getAttr(t, 'PartName') === `/${target}`));
 }
 
 function context(parts: Parts, changes: Change[], wbPath: string, sheets: SheetRef[]): PatchContext {
@@ -938,9 +957,9 @@ function context(parts: Parts, changes: Change[], wbPath: string, sheets: SheetR
     async setContentType(part, contentType) {
       const xml = (await parts.text(ctFile))!;
       const name = '/' + part.replace(/^\//, '');
-      const re = new RegExp(`<Override\\b[^>]*PartName="${name.replace(/[.[\]]/g, '\\$&')}"[^>]*/>`);
       const el = `<Override PartName="${escapeAttr(name)}" ContentType="${escapeAttr(contentType)}"/>`;
-      parts.write(ctFile, re.test(xml) ? xml.replace(re, el) : xml.replace('</Types>', `${el}</Types>`));
+      const at = [...xml.matchAll(/<Override\b[^>]*\/>/g)].find((m) => getAttr(m[0], 'PartName') === name);
+      parts.write(ctFile, at ? xml.slice(0, at.index) + el + xml.slice(at.index + at[0].length) : xml.replace('</Types>', `${el}</Types>`));
     },
     async setDefaultContentType(extension, contentType) {
       const xml = (await parts.text(ctFile))!;

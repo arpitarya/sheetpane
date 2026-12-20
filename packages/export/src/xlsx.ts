@@ -24,7 +24,7 @@ export function stylesXml(dxfs: Dxf[] = []): string {
 
 /** One `<c>` element for a value; `undefined` for an empty, unstyled cell. */
 export function cellXml(ref: string, v: Cell, style: number | string | undefined, prefix = '', stripped?: () => void): string | undefined {
-  const s = style !== undefined && style !== '0' && style !== 0 ? ` s="${style}"` : '';
+  const s = style !== undefined && style !== '0' && style !== 0 ? ` s="${escapeAttr(String(style))}"` : '';
   const P = prefix;
   if (v === null || v === undefined) return s ? `<${P}c r="${ref}"${s}/>` : undefined;
   if (typeof v === 'number') return `<${P}c r="${ref}"${s}><${P}v>${Object.is(v, -0) ? 0 : v}</${P}v></${P}c>`;

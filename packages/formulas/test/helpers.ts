@@ -9,7 +9,7 @@ const PR = 'http://schemas.openxmlformats.org/package/2006/relationships';
 /** A cell: a value, or `{ f, v }` — a formula and Excel's cached value (omit `v` for none). */
 export type C = string | number | boolean | null | { f: string; v?: string | number | boolean; t?: 'e' | 'str' | 'b' };
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const col = (i: number) => { let s = ''; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
 
 function cellXml(ref: string, c: C): string {

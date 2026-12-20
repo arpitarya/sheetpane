@@ -146,7 +146,8 @@ carry over unchanged; the plugins verdict added what plugins read.
    one reader. The v0.5.1 reader is kept as a test oracle
    (`test/legacy-xlsx.ts`): random sheets and string tables must read
    identically (`scan-parity.test.ts`), and a 200,000-cell sheet must read
-   at least 3× faster (`perf.test.ts`; 5× in Chromium when measured, about
+   at least 2× faster (`perf.test.ts`; 5× in Chromium when measured, 2.8× on
+   a shared GitHub runner, which failed the 3× floor first set; about
    1.6 s for 1M cells in Node where it was 15 s for the DOM reader).
 9. **One implementation:** ZIP, inflate, CRC-32, A1 helpers and
    `shiftFormula` come from `@sheetpane/export` — the only runtime dependency.

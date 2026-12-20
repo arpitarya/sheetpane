@@ -135,7 +135,7 @@ describe('scales and stacking', () => {
   it('the SVG names no font and escapes the file\'s text', () => {
     const d: PlotData = { kind: 'column', grouping: 'clustered', cats: ['<b>'], series: [{ name: 'A&B', color: '#112233', lineColor: '#112233', noLine: false, values: [1], pointColors: [] }], gapWidth: 150, holeSize: 50, firstSliceAng: 0, scatterStyle: 'marker', percent: false, legend: 'right' };
     const svg = drawChart(d, '<script>', 'column · 1 series', 400, 300);
-    expect(svg).not.toMatch(/font-family|<script>|<b>/);
+    expect(svg).not.toMatch(/font-family|<script>|<b>/i);
     expect(svg).toContain('&#60;script&#62;');
     expect(XS.length).toBe(4);
   });

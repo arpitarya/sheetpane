@@ -13,6 +13,13 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { frontmatter, SERVER } from '../packages/skills/bin/sheetpane-skills.mjs';
 
+/** Writes `text` to `abs` unless it already holds exactly that; reads once instead of exists-then-read (CodeQL js/file-system-race). */
+function writeIfChanged(abs, text) {
+  let now;
+  try { now = readFileSync(abs, 'utf8'); } catch { now = undefined; }
+  if (now !== text) writeFileSync(abs, text);
+}
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SK = join(root, 'packages/skills');
 export const PLUGIN_DIR = 'plugins/sheetpane';
@@ -72,7 +79,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const [f, text] of Object.entries(outputs)) {
     const abs = join(root, f);
     mkdirSync(dirname(abs), { recursive: true });
-    if (!existsSync(abs) || readFileSync(abs, 'utf8') !== text) writeFileSync(abs, text);
+    writeIfChanged(abs, text);
   }
   // empty skill folders left by a removed skill
   const sk = join(root, PLUGIN_DIR, 'skills');

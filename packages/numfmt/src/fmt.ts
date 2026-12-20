@@ -195,7 +195,19 @@ export function categoryOf(code: string): Category {
 
 /** `s` with every quoted, escaped, bracketed or padded stretch blanked (same length), so a scan sees only operators. */
 function mask(s: string): string {
-  return s.replace(/"[^"]*"|\\.|\[[^\]]*\]|[_*]./g, (m) => '\u0000'.repeat(m.length));
+  // what `s.replace(/"[^"]*"|\\.|\[[^\]]*\]|[_*]./g, blank)` did, read by hand: a run of `[` with no `]`
+  // made that regular expression quadratic (CodeQL js/polynomial-redos)
+  const blank = (n: number) => '\u0000'.repeat(n);
+  let out = '', i = 0, noQuote = false, noClose = false;
+  while (i < s.length) {
+    const ch = s[i]!;
+    let end = -1;
+    if (ch === '"' && !noQuote) { const j = s.indexOf('"', i + 1); if (j < 0) noQuote = true; else end = j + 1; }
+    else if ((ch === '\\' || ch === '_' || ch === '*') && i + 1 < s.length && s[i + 1] !== '\n' && s[i + 1] !== '\r' && s[i + 1] !== '\u2028' && s[i + 1] !== '\u2029') end = i + 2;
+    else if (ch === '[' && !noClose) { const j = s.indexOf(']', i + 1); if (j < 0) noClose = true; else end = j + 1; }
+    if (end < 0) { out += ch; i++; } else { out += blank(end - i); i = end; }
+  }
+  return out;
 }
 
 /**

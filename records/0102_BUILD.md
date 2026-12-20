@@ -228,11 +228,24 @@ pnpm and a justfile; the testing verdict chose the runner.
     weekly; `.github/workflows/dependency-review.yml` fails a PR that brings in
     a dependency with a known high-severity advisory or a non-FOSS licence
     (L2); `.github/dependabot.yml` opens weekly grouped bumps for npm and
-    GitHub Actions. The repository settings carry the rest — Dependabot
+    GitHub Actions. `.github/workflows/scorecard.yml` runs OpenSSF
+    Scorecard weekly and on pushes to `main`, its findings in the Security tab.
+    Third-party actions are pinned to a full commit SHA with the version in a
+    comment (Dependabot updates both); `actions/*` and `github/*` stay on tags.
+    The repository settings carry the rest — Dependabot
     alerts and security updates, secret scanning with push protection, and
     private vulnerability reporting (which `SECURITY.md` points reporters
-    to). All are free because the repository is public; nothing here uses
+    to), Copilot Autofix for CodeQL alerts (no AI credits on a public
+    repository) and a `main` ruleset refusing deletion and force pushes. All are free because the repository is public; nothing here uses
     GitHub Advanced Security or paid minutes.
+    A vulnerable package that only arrives through another package (all
+    four on 2026-12-20 came through `exceljs`, a test oracle, and an old
+    `vitest` in the lockfile) is lifted by a range override in the root
+    `package.json`'s `pnpm.overrides` (`"uuid@<11.1.1": "^11.1.1"`), each
+    bounded by the advisory's own range so nothing else moves; drop one once
+    its parent ships the fix. A CodeQL finding is fixed in the code; one that
+    cannot be (a false positive) is dismissed in the Security tab with the
+    reason written there.
 9. **Release** (`RELEASING.md` is the walkthrough): `just release <version>`
    — clean tree required; every package set to the version
    (`scripts/release.mjs`, which then rebuilds the starters, the Claude Code

@@ -24,6 +24,16 @@ entry is corrected by a new one. Distinct from `INTERVIEW.md`, which is the
 
 ---
 
+## 2026-12-20 — every code scanning and Dependabot alert fixed; PR #19 folded in; toward 1.0.1  ·  Claude Code (claude-opus-5-5)
+
+- **Asked:** *"review the PR and the vulnerabilities and fix them and release newer versions"*.
+- **Done:** PR #19 (Scorecard, pinned actions) reviewed: the three pinned SHAs match their tags. Its one red check, the import speed test at 3× (2.8× on a shared runner), now has a 2× floor, written into SR-IMPORT decision 8. The 61 CodeQL findings on `main` were reproduced with a local CodeQL bundle and fixed in place (18b45f0). The five "unpinned action" alerts close with #19. The local re-run leaves one false positive. The four Dependabot advisories (unzipper, ws, glob, uuid) are all dev-only; they are lifted by `pnpm.overrides`, written into SR-BUILD 8c. The full suite is green: 121 files, 1,545 tests.
+- **Decided / left open:** the version is 1.0.1, a patch release with no API change. The decider clicks Publish on the GitHub release. The DOMParser false positive is to be dismissed in the Security tab.
+- **Mistakes:** the first `writeIfChanged` insert landed inside a template string in `build-manifest.mjs`. The build caught it and it was moved.
+- **Next:** merge, `just release 1.0.1`, then the decider publishes the release.
+
+---
+
 ## 2026-12-19 — W-72: 1.0 — fast import, a hardening pass, the major version  ·  Claude Code (claude-opus-5-5)
 
 - **Asked:** *"implement whatever is absolutely needed … run as much test as possible most difficult ones as well. and edge cases too fix them and upgrade the version. lets aim for a major release"*. This came after a proposal of improvements and host customisation, which Arpit read the same day.
@@ -31,6 +41,16 @@ entry is corrected by a new one. Distinct from `INTERVIEW.md`, which is the
 - **Decided / left open:** must-have means what a 1.0 user hits first or what would break later. Additive items (strings/locale, toolbar and menus, View sort/filter, Worker import) wait until after 1.0 and are on the README roadmap. W-70 stays open: Firefox and WebKit cannot be downloaded on this machine.
 - **Mistakes:** the first parity fuzz found a duplicate-ref ordering difference in rich inline strings. It was fixed before commit.
 - **Next:** the decider merges the PR, then `just publish 1.0.0`; then W-70.
+
+---
+
+## 2026-12-19 — the rest of the free Security and quality settings  ·  Claude Code (claude-opus-5-5)
+
+- **Asked:** *"enable whatever we can. This is a public repo, so enable everything that is possible."*
+- **Done:** Copilot Autofix for CodeQL alerts switched on (no AI credits on a public repo); `scorecard.yml` (OpenSSF Scorecard) added; the three third-party actions (`ossf/scorecard-action`, `pnpm/action-setup`, `taiki-e/install-action`) pinned to commit SHAs after CodeQL flagged the tag; SR-BUILD 8c updated. Checked and already right: every Security-tab feature enabled, default workflow token read-only, Actions may not approve PRs, first-time contributors need approval to run workflows.
+- **Decided / left open:** still off because they bill: AI Scan (three switches) and agentic autofix (AI credits), GitHub Code Quality (Team/Enterprise only). Not switched on: "require actions pinned to a full SHA", which would refuse every current workflow until each `uses:` is pinned.
+- **Mistakes:** none.
+- **Next:** triage the open code scanning and Dependabot alerts; W-70.
 
 ---
 

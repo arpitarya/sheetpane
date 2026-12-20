@@ -82,3 +82,28 @@ export function tElement(s: string, prefix = ''): string {
   const keep = /^\s|\s$|\n|\t| {2}/.test(s) ? ' xml:space="preserve"' : '';
   return `<${prefix}t${keep}>${escapeText(encodeOoxmlString(s))}</${prefix}t>`;
 }
+
+/**
+ * Escapes every regular-expression metacharacter, so the text matches itself inside a `RegExp`.
+ *
+ * @param s - The text.
+ * @returns The escaped text.
+ */
+export function reEscape(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Adds ` name="value"` before an opening or empty tag's `>` or `/>`. The whitespace before it is cut by
+ * index, not by `\s*` ahead of an anchored end, which is quadratic on a long run of spaces (CodeQL js/polynomial-redos).
+ *
+ * @param tag - The tag's text.
+ * @param name - The attribute's name.
+ * @param escaped - The value, already escaped for a double-quoted attribute.
+ * @returns The rewritten tag; `tag` itself when it does not end in `>`.
+ */
+export function appendAttr(tag: string, name: string, escaped: string): string {
+  const m = /(\/?)>$/.exec(tag);
+  if (!m) return tag;
+  return `${tag.slice(0, m.index).trimEnd()} ${name}="${escaped}"${m[1]}>`;
+}

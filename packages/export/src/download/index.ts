@@ -26,8 +26,11 @@ export function fileNameFor(data: Uint8Array | Blob | string, filename: string):
   let name = filename
     .replace(/[\\/:*?"<>|]/g, '_')
     .replace(/[\u0000-\u001f\u007f]/g, '')
-    .replace(/^ +/, '')
-    .replace(/[ .]+$/, '');
+    .replace(/^ +/, '');
+  // trailing spaces and dots cut by index, not by `[ .]+$` (CodeQL js/polynomial-redos)
+  let end = name.length;
+  while (end > 0 && (name[end - 1] === ' ' || name[end - 1] === '.')) end--;
+  name = name.slice(0, end);
   const m = /\.([A-Za-z0-9]+)$/.exec(name);
   let ext: Ext;
   if (m) {

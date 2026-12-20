@@ -8,6 +8,15 @@ Newest first. The specs are the records in [`records/`](records/README.md).
 
 ## Unreleased
 
+### Security
+
+- A hardening pass over every alert GitHub's code scanning (CodeQL) raised. No API changes and no change to what a file reads or writes as.
+  - **Slow regular expressions on file text (ReDoS).** These were in `@sheetpane/import` (CSV sheet names, number formats), `@sheetpane/export` (references in formulas when rows move, the XML tag helpers, download file names), `@sheetpane/numfmt`, `@sheetpane/validation`, `@sheetpane/condfmt`, `@sheetpane/styles`, `@sheetpane/comments`, `@sheetpane/review`, `create-sheetpane` and `@sheetpane/skills`. A crafted cell, format code or file name could make them run in quadratic time. Each is now a linear scan or an unambiguous pattern that gives the same result.
+  - **XML attributes and patterns.** When `@sheetpane/export` patches a file, it removes a relationship or content-type entry by comparing attribute values, not by building a `RegExp` from the file's own text. A style index read from the file is escaped when it is written back. Attribute names are fully escaped wherever they go into a pattern.
+  - `@sheetpane/compare`: `applyDiff` writes only whole, in-range row and column numbers, so a diff from outside cannot set `__proto__`.
+  - `@sheetpane/mcp`: a workbook's size check and read use one file handle.
+- Dependabot: four advisories in development-only packages are lifted by `pnpm.overrides` in the repository root: `unzipper` 0.12.5, `ws` 8.23, `glob` 14.0.6 and `uuid` 11.1.1. These packages are never installed with sheetpane.
+
 ### Changed
 
 - `@sheetpane/numfmt`: the pinned engine is `numfmt` 4.1.5 (was 4.0.1). `@sheetpane/formulas`: `@ironcalc/wasm` 0.9.1 (was 0.9.0); the parity probe's known disagreements are unchanged.

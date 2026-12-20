@@ -131,10 +131,11 @@ export function frontmatter(text) {
   const out = { keys: [], metadata: {} };
   let inMeta = false;
   for (const line of m[1].split(/\r?\n/)) {
-    const top = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line);
-    if (top) { out.keys.push(top[1]); inMeta = top[1] === 'metadata'; if (!inMeta) out[top[1]] = unquote(top[2]); continue; }
-    const sub = /^\s+([A-Za-z_][\w-]*):\s*(.*)$/.exec(line);
-    if (sub && inMeta) out.metadata[sub[1]] = unquote(sub[2]);
+    // the value is trimmed by hand, not by `\s*(.*)$` (CodeQL js/polynomial-redos)
+    const top = /^([A-Za-z_][\w-]*):(.*)$/.exec(line);
+    if (top) { out.keys.push(top[1]); inMeta = top[1] === 'metadata'; if (!inMeta) out[top[1]] = unquote(top[2].trimStart()); continue; }
+    const sub = /^\s+([A-Za-z_][\w-]*):(.*)$/.exec(line);
+    if (sub && inMeta) out.metadata[sub[1]] = unquote(sub[2].trimStart());
   }
   return out;
 }
@@ -530,7 +531,10 @@ export function hookPaths(input) {
   if (!isObj(input)) return { files, cwd: undefined };
   const ti = isObj(input.tool_input) ? input.tool_input : {};
   if (typeof ti.file_path === 'string') files.push(ti.file_path);
-  if (typeof ti.command === 'string' && input.tool_name === 'apply_patch') for (const m of ti.command.matchAll(/^\*\*\* (?:Add File|Update File|Move to): (.+?)\s*$/gm)) files.push(m[1]);
+  if (typeof ti.command === 'string' && input.tool_name === 'apply_patch') {
+    // the path is trimmed by hand, not by `(.+?)\s*$` (CodeQL js/polynomial-redos)
+    for (const m of ti.command.matchAll(/^\*\*\* (?:Add File|Update File|Move to): (.+)$/gm)) { const f = m[1].trimEnd(); if (f) files.push(f); }
+  }
   for (const k of ['filePath', 'file_path']) if (typeof input[k] === 'string') files.push(input[k]);
   return { files: [...new Set(files)], cwd: typeof input.cwd === 'string' ? input.cwd : undefined };
 }

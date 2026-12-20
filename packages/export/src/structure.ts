@@ -222,9 +222,46 @@ export function shiftSqref(sqref: string | readonly string[], o: StructureOp): s
 }
 
 const BOUNDARY = /[\p{L}\p{N}_.$]/u;
-const SHEET_3D = /(?:'(?:[^']|'')+'|[\p{L}_][\p{L}\p{N}_.]*):(?:'(?:[^']|'')+'|[\p{L}_][\p{L}\p{N}_.]*)!/uy;
-const SHEET_Q = /'((?:[^']|'')+)'!/uy;
-const SHEET_U = /([\p{L}_][\p{L}\p{N}_.]*)!/uy;
+const NAME_START = /[\p{L}_]/uy;
+const NAME_REST = /[\p{L}\p{N}_.]+/uy;
+
+// The sheet prefixes are read by hand, not by a sticky regular expression tried at every
+// position: a long run of quotes or name characters would make that quadratic (CodeQL
+// js/polynomial-redos). Each returns the index just past what it read, or -1.
+
+/** `'…'` with `''` for a quote, at least one character inside. */
+function quotedEnd(f: string, i: number): number {
+  if (f[i] !== "'") return -1;
+  let j = i + 1;
+  for (;;) {
+    if (j >= f.length) return -1;
+    if (f[j] === "'") { if (f[j + 1] === "'") { j += 2; continue; } break; }
+    j++;
+  }
+  return j === i + 1 ? -1 : j + 1;
+}
+/** A bare sheet name: a letter or `_`, then letters, digits, `_` and `.`. */
+function nameEnd(f: string, i: number): number {
+  NAME_START.lastIndex = i;
+  if (!NAME_START.test(f)) return -1;
+  NAME_REST.lastIndex = NAME_START.lastIndex;
+  return NAME_REST.test(f) ? NAME_REST.lastIndex : NAME_START.lastIndex;
+}
+const sheetEnd = (f: string, i: number) => (f[i] === "'" ? quotedEnd(f, i) : nameEnd(f, i));
+/** `Sheet1!` or `'My sheet'!`: the prefix and the sheet name as written (quotes still doubled). */
+function sheetPrefix(f: string, i: number): { prefix: string; name: string; quoted: boolean } | undefined {
+  const quoted = f[i] === "'";
+  const e = sheetEnd(f, i);
+  if (e < 0 || f[e] !== '!') return undefined;
+  return { prefix: f.slice(i, e + 1), name: quoted ? f.slice(i + 1, e - 1) : f.slice(i, e), quoted };
+}
+/** A 3-D prefix, `Sheet1:Sheet3!`. */
+function sheet3dPrefix(f: string, i: number): string | undefined {
+  const a = sheetEnd(f, i);
+  if (a < 0 || f[a] !== ':') return undefined;
+  const b = sheetEnd(f, a + 1);
+  return b >= 0 && f[b] === '!' ? f.slice(i, b + 1) : undefined;
+}
 const REF_AT = /(\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}(?![\p{L}\p{N}_(]))|(\$?[A-Za-z]{1,3}\$?\d{1,7}(?::\$?[A-Za-z]{1,3}\$?\d{1,7})?(?![\p{L}\p{N}_(.!:]))|(\$?\d{1,7}:\$?\d{1,7}(?![\p{L}\p{N}_(.]))/uy;
 
 /**
@@ -254,21 +291,21 @@ export function restructureFormula(f: string, host: string | undefined, o: Struc
       for (; j < f.length; j++) { if (f[j] === '[') depth++; else if (f[j] === ']' && --depth === 0) break; }
       out += f.slice(i, j + 1); i = j + 1;
       // `[1]Sheet1!A1`: an external reference — the sheet and its reference are copied too
-      SHEET_Q.lastIndex = i; SHEET_U.lastIndex = i;
-      const ext = SHEET_Q.exec(f) ?? SHEET_U.exec(f);
-      if (ext) { out += ext[0]; i += ext[0].length; REF_AT.lastIndex = i; const r = REF_AT.exec(f); if (r) { out += r[0]; i += r[0].length; } }
+      const ext = sheetPrefix(f, i);
+      if (ext) { out += ext.prefix; i += ext.prefix.length; REF_AT.lastIndex = i; const r = REF_AT.exec(f); if (r) { out += r[0]; i += r[0].length; } }
       continue;
     }
     if (i > 0 && BOUNDARY.test(f[i - 1]!)) { out += ch; i++; continue; }
     let sheet: string | undefined, prefix = '', verbatim = false;
-    SHEET_3D.lastIndex = i;
-    let m = SHEET_3D.exec(f);
-    if (m) { prefix = m[0]; verbatim = true; }
+    const p3 = sheet3dPrefix(f, i);
+    if (p3) { prefix = p3; verbatim = true; }
     else {
-      SHEET_Q.lastIndex = i;
-      m = SHEET_Q.exec(f);
-      if (m) { prefix = m[0]; sheet = m[1]!.replace(/''/g, "'"); verbatim = sheet.startsWith('[') || sheet.includes(':'); }
-      else { SHEET_U.lastIndex = i; m = SHEET_U.exec(f); if (m) { prefix = m[0]; sheet = m[1]!; } }
+      const p = sheetPrefix(f, i);
+      if (p) {
+        prefix = p.prefix;
+        sheet = p.quoted ? p.name.replace(/''/g, "'") : p.name;
+        if (p.quoted) verbatim = sheet.startsWith('[') || sheet.includes(':');
+      }
     }
     REF_AT.lastIndex = i + prefix.length;
     const r = REF_AT.exec(f);

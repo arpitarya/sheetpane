@@ -87,6 +87,14 @@ export function parseCsv(text: string, d: Delimiter): string[][] {
   return rows;
 }
 
+/** `s` without leading and trailing runs of `ch`. */
+function trimChar(s: string, ch: string): string {
+  let a = 0, b = s.length;
+  while (a < b && s[a] === ch) a++;
+  while (b > a && s[b - 1] === ch) b--;
+  return s.slice(a, b);
+}
+
 /**
  * A sheet name from a file name: extension dropped, forbidden characters replaced, 31 characters at most.
  *
@@ -94,7 +102,10 @@ export function parseCsv(text: string, d: Delimiter): string[][] {
  * @returns The name; `Sheet1` when nothing is left.
  */
 export function sheetNameFrom(file: string | undefined): string {
-  const base = (file ?? '').replace(/^.*[\\/]/, '').replace(/\.csv$/i, '').replace(/[[\]:*?/\\]/g, '_').replace(/^'+|'+$/g, '').trim().slice(0, 31).trim();
+  // the last path segment and the edge quotes are cut by index, not by `^.*[\\/]` or `'+$` (CodeQL js/polynomial-redos)
+  const path = file ?? '';
+  const leaf = path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+  const base = trimChar(leaf.replace(/\.csv$/i, '').replace(/[[\]:*?/\\]/g, '_'), "'").trim().slice(0, 31).trim();
   if (base.toLowerCase() === 'history') return `${base}_`; // Excel reserves "History" (W-73)
   return base || 'Sheet1';
 }

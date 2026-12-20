@@ -1,5 +1,5 @@
 // Sets one version on every package under packages/ (lockstep, SR-LAW-8). Usage: node scripts/release.mjs 1.2.3
-import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 const v = process.argv[2];
@@ -7,8 +7,9 @@ if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(v ?? '')) { console.error('usage: r
 const root = new URL('..', import.meta.url).pathname;
 for (const dir of readdirSync(join(root, 'packages'))) {
   const f = join(root, 'packages', dir, 'package.json');
-  if (!existsSync(f)) continue;
-  const p = JSON.parse(readFileSync(f, 'utf8')); p.version = v;
+  let text;
+  try { text = readFileSync(f, 'utf8'); } catch { continue; } // no package.json: not a package (read once, no exists-then-read race)
+  const p = JSON.parse(text); p.version = v;
   writeFileSync(f, JSON.stringify(p, null, 2) + '\n');
   console.log(`${p.name} → ${v}`);
 }
