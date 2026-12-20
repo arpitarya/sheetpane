@@ -8,6 +8,16 @@ Newest first. The specs are the records in [`records/`](records/README.md).
 
 ## Unreleased
 
+## 1.0.1 — a security pass over every code scanning and Dependabot alert, and the newer number-format and formula engines (2026-12-20)
+
+The API is the same as 1.0.0. Patterns that a crafted file could slow down are gone, and the pinned `numfmt` and IronCalc engines are newer.
+
+```bash
+npm i @sheetpane/grid@1.0.1
+```
+
+**Before you upgrade from 1.0.0:** nothing to change.
+
 ### Security
 
 - A hardening pass over every alert GitHub's code scanning (CodeQL) raised. No API changes and no change to what a file reads or writes as.
