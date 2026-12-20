@@ -79,7 +79,21 @@ function sections(code: string): string[] {
   return out;
 }
 
-const isDateSection = (s: string) => /\[(h+|m+|s+)\]|[ydhs]|AM\/PM|^[^0#?]*m[^0#?]*$/i.test(s.replace(/"[^"]*"/g, '').replace(/\\./g, '').replace(/\[[^\]]*\]/g, (m) => (/^\[(h+|m+|s+)\]$/i.test(m) ? m : '')));
+/**
+ * `s` with each `[…]` stretch replaced by `fn(stretch)` — what `s.replace(/\[[^\]]*\]/g, fn)` does, read by
+ * hand: a run of `[` with no `]` would make that regular expression quadratic (CodeQL js/polynomial-redos).
+ */
+function replaceBrackets(s: string, fn: (m: string) => string): string {
+  let out = '', i = 0;
+  for (;;) {
+    const a = s.indexOf('[', i);
+    const b = a < 0 ? -1 : s.indexOf(']', a + 1);
+    if (b < 0) return out + s.slice(i);
+    out += s.slice(i, a) + fn(s.slice(a, b + 1));
+    i = b + 1;
+  }
+}
+const isDateSection = (s: string) => /\[(h+|m+|s+)\]|[ydhs]|AM\/PM|^[^0#?]*m[^0#?]*$/i.test(replaceBrackets(s.replace(/"[^"]*"/g, '').replace(/\\./g, ''), (m) => (/^\[(h+|m+|s+)\]$/i.test(m) ? m : '')));
 
 /**
  * A serial date as calendar parts (UTC), honouring the 1900 leap-year bug and the 1904 system.
@@ -170,10 +184,25 @@ function group(int: string): string {
   return int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+/**
+ * What `/([0#?]+)\/([0-9#?]+)$/.exec(pattern)` returns (numerator and denominator placeholders at the end), read by
+ * hand: a long run of `0` with no `/` made that regular expression quadratic (CodeQL js/polynomial-redos).
+ */
+function fractionAtEnd(pattern: string): [string, string, string] | null {
+  const slash = pattern.lastIndexOf('/');
+  if (slash < 1) return null;
+  const den = pattern.slice(slash + 1);
+  if (!/^[0-9#?]+$/.test(den)) return null;
+  let a = slash;
+  while (a > 0 && '0#?'.includes(pattern[a - 1]!)) a--;
+  if (a === slash) return null;
+  return [pattern.slice(a), pattern.slice(a, slash), den];
+}
+
 function formatNumber(n: number, sec: string, autoMinus: boolean): string {
   // Literals and the placeholder run.
   let pattern = '', before = '', after = '', seenPh = false, donePh = false;
-  const s = sec.replace(/\[[^\]]*\]/g, '');
+  const s = replaceBrackets(sec, () => '');
   for (let i = 0; i < s.length; i++) {
     const ch = s[i]!;
     let lit: string | undefined;
@@ -193,7 +222,7 @@ function formatNumber(n: number, sec: string, autoMinus: boolean): string {
   let v = Math.abs(n) * 100 ** pct;
   let body: string;
   const e = /[eE]([+-])(0+)/.exec(pattern);
-  const frac = /([0#?]+)\/([0-9#?]+)$/.exec(pattern);
+  const frac = fractionAtEnd(pattern);
   if (!pattern) body = '';
   else if (e) {
     const [mantPat] = pattern.split(/[eE]/) as [string];
@@ -224,7 +253,8 @@ function formatNumber(n: number, sec: string, autoMinus: boolean): string {
     const dot = pattern.indexOf('.');
     let ip = dot < 0 ? pattern : pattern.slice(0, dot);
     const dp = dot < 0 ? '' : pattern.slice(dot + 1).replace(/,/g, '');
-    const trailing = /,+$/.exec(ip)?.[0].length ?? 0;
+    let trailing = 0;
+    while (trailing < ip.length && ip[ip.length - 1 - trailing] === ',') trailing++; // not `,+$` (CodeQL js/polynomial-redos)
     ip = ip.slice(0, ip.length - trailing);
     v = v / 1000 ** trailing;
     const grouped = ip.includes(',');

@@ -93,7 +93,7 @@ export type Operand =
   | { k: 'ref'; sheet: string | undefined; row: number; col: number; absRow: boolean; absCol: boolean; src: string }
   | { k: 'formula'; src: string };
 
-const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+const NUM = /^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 const SHEET = String.raw`(?:'((?:[^']|'')+)'|([^\s!'"(),:=<>&+\-*/^]+))!`;
 const REF = new RegExp(`^(?:${SHEET})?(\\$?)([A-Za-z]{1,3})(\\$?)(\\d+)$`);
 

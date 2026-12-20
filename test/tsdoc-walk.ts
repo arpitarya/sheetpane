@@ -6,7 +6,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 
 export interface Exported { pkg: string; entry: string; name: string; kind: string; file: string; doc: string | undefined; params: string[]; returnsVoid: boolean; decl: string }
 
-const declRe = (name: string) => new RegExp(String.raw`(\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*)?(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?(function|class|const|let|var|interface|type|enum)\s+` + name.replace(/\$/g, '\\$') + String.raw`\b([^;{]*)`, 'g');
+const declRe = (name: string) => new RegExp(String.raw`(\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*)?(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?(function|class|const|let|var|interface|type|enum)\s+` + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + String.raw`\b([^;{]*)`, 'g');
 
 /** Where an exported name is declared: the file and the name it has there (an alias may differ). */
 interface Origin { file: string; orig: string }

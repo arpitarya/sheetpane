@@ -2,7 +2,7 @@
 // from what ships: the import package, the grid's DOM-free check entry (the pane's own checks,
 // W-54), docs/ERRORS.md, the skills and the custom-elements manifest. Read-only: paths come from the agent, nothing is written, no
 // network. A bad input is a tool error (`isError: true`), never a crash.
-import { readFile, stat } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -47,10 +47,14 @@ const str = (args: Record<string, unknown>, k: string, required = true): string 
 /** A workbook's bytes from a path the agent gives, its absolute path and its file name. */
 async function readWorkbook(path: string): Promise<{ abs: string; name: string; bytes: Uint8Array }> {
   const abs = resolve(path);
-  let size: number;
-  try { size = (await stat(abs)).size; } catch { throw new ToolError('SP-7002', `No file at ${abs}`); }
-  if (size > MAX_BYTES) throw new ToolError('SP-7003', `${abs} is ${size} bytes — past the 256 MB this tool reads`);
-  return { abs, name: abs.split(/[\\/]/).pop()!, bytes: new Uint8Array(await readFile(abs)) };
+  // one handle for the size check and the read, so the file cannot change between them (CodeQL js/file-system-race)
+  let fh: Awaited<ReturnType<typeof open>>;
+  try { fh = await open(abs, 'r'); } catch { throw new ToolError('SP-7002', `No file at ${abs}`); }
+  try {
+    const size = (await fh.stat()).size;
+    if (size > MAX_BYTES) throw new ToolError('SP-7003', `${abs} is ${size} bytes — past the 256 MB this tool reads`);
+    return { abs, name: abs.split(/[\\/]/).pop()!, bytes: new Uint8Array(await fh.readFile()) };
+  } finally { await fh.close(); }
 }
 
 /** A failed read's code and detail: the reader's refusal keeps its own code (SP-10xx); anything else is this tool's SP-7004. */

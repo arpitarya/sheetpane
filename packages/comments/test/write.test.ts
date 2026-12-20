@@ -178,7 +178,7 @@ describe('the file’s own parts are extended, never replaced (DoD 3)', () => {
     // persons: R. Mehta kept, Arpit added, one list
     const ppl = [...parseXml(parts.get('xl/persons/person.xml')!).getElementsByTagName('person')].map((p) => p.getAttribute('displayName'));
     expect(ppl).toEqual(['R. Mehta', 'Arpit']);
-    expect(count(parts.get('xl/_rels/workbook.xml.rels')!, new RegExp(PERSON_REL, 'g'))).toBe(1);
+    expect(parts.get('xl/_rels/workbook.xml.rels')!.split(PERSON_REL).length - 1).toBe(1);
     expect(count(parts.get('[Content_Types].xml')!, /threadedcomments\+xml/g)).toBe(1);
     // the VML: one shape per commented cell — H3 and D9 had one; A1 is new
     expect(count(parts.get('xl/drawings/vmlDrawing1.vml')!, /<v:shape\b/g)).toBe(3);

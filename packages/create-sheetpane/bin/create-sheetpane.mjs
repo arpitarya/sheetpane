@@ -88,7 +88,8 @@ export function detectPm(userAgent = process.env.npm_config_user_agent ?? '') {
 
 /** A valid npm package name from a folder name. */
 export function toPackageName(dir) {
-  const n = path.basename(path.resolve(dir)).trim().toLowerCase().replace(/[^a-z0-9._~-]+/g, '-').replace(/^[._-]+/, '').replace(/-+$/, '');
+  let n = path.basename(path.resolve(dir)).trim().toLowerCase().replace(/[^a-z0-9._~-]+/g, '-').replace(/^[._-]+/, '');
+  while (n.endsWith('-')) n = n.slice(0, -1); // not `-+$` (CodeQL js/polynomial-redos)
   return n || 'sheetpane-app';
 }
 

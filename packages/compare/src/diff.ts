@@ -520,7 +520,12 @@ export function applyDiff(a: CompareWorkbook, d: WorkbookDiff): { name: string; 
       const ra = movedB.get(rb) ?? unchangedA[k++]!;
       rows.push(s.columns.map.map((ca) => (ca < 0 ? null : src.value(ra, ca))));
     }
-    for (const c of s.cells) { const row = rows[c.row]!; while (row.length <= c.col) row.push(null); row[c.col] = c.now.value; }
+    for (const c of s.cells) {
+      // a diff can come from outside (JSON): only a whole, in-range row and column is written (CodeQL js/prototype-polluting-assignment)
+      const r = Number(c.row), col = Number(c.col);
+      if (!Number.isSafeInteger(r) || !Number.isSafeInteger(col) || col < 0 || r < 0 || r >= rows.length) continue;
+      const row = rows[r]!; while (row.length <= col) row.push(null); row[col] = c.now.value;
+    }
     out.push({ name: s.b!, rows });
   }
   return out;

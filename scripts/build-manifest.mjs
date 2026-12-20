@@ -430,12 +430,19 @@ export function generate({ dts = join(GRID, 'dist') } = {}) {
 /** The framework entries the build publishes: `dist/frameworks/<name>.d.ts` and an empty `.js` beside it. */
 export const FRAMEWORK_ENTRIES = ['jsx', 'vue', 'svelte', 'solid'];
 
+/** Writes `text` to `abs` unless it already holds exactly that; reads once instead of exists-then-read (CodeQL js/file-system-race). */
+function writeIfChanged(abs, text) {
+  let now;
+  try { now = readFileSync(abs, 'utf8'); } catch { now = undefined; }
+  if (now !== text) writeFileSync(abs, text);
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const files = generate();
   for (const [rel, text] of Object.entries(files)) {
     const p = join(GRID, rel);
     mkdirSync(dirname(p), { recursive: true });
-    if (!existsSync(p) || readFileSync(p, 'utf8') !== text) writeFileSync(p, text);
+    writeIfChanged(p, text);
   }
   mkdirSync(join(GRID, 'dist/frameworks'), { recursive: true });
   for (const f of ['elements', ...FRAMEWORK_ENTRIES]) copyFileSync(join(GRID, `src/frameworks/${f}.d.ts`), join(GRID, `dist/frameworks/${f}.d.ts`));

@@ -3,7 +3,7 @@
 // tag. `just starters` writes them; release.mjs reruns it so the tag's starters name that version;
 // test/starters.test.ts fails when they are stale. They install from npm, so they run once the
 // version is published. Not workspace members: pnpm's `examples/*` is one level deep.
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, mkdirSync, existsSync, cpSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync, existsSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,7 +47,7 @@ once that version is published.
 /** Every file under `dir`, relative, with its text. */
 export function tree(dir) {
   const out = {};
-  const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else out[relative(dir, p).split('\\').join('/')] = readFileSync(p, 'utf8'); } };
+  const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) walk(p); else out[relative(dir, p).split('\\').join('/')] = readFileSync(p, 'utf8'); } };
   if (existsSync(dir)) walk(dir);
   return out;
 }

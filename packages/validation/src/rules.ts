@@ -67,13 +67,22 @@ export type Operand =
 /** A single cell operand; relative parts shift from the rule's first cell. */
 export type RefOperand = { k: 'ref'; sheet: string | undefined; row: number; col: number; absRow: boolean; absCol: boolean };
 
-const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+const NUM = /^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 const SHEET = String.raw`(?:'((?:[^']|'')+)'|([^\s!'"(),:=<>&+\-*/^]+))!`;
 const REF = new RegExp(`^(?:${SHEET})?(\\$?)([A-Za-z]{1,3})(\\$?)(\\d+)$`);
 const RANGE = new RegExp(`^(?:${SHEET})?(\\$?[A-Za-z]{1,3}\\$?\\d+:\\$?[A-Za-z]{1,3}\\$?\\d+|\\$?[A-Za-z]{1,3}:\\$?[A-Za-z]{1,3})$`);
 
 function dayBase(d1904: boolean): number { return d1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30); }
 export function dateSerial(y: number, m: number, d: number, d1904: boolean): number { return Math.round((Date.UTC(y, m - 1, d) - dayBase(d1904)) / 864e5); }
+
+/** The argument of `INDIRECT(arg)` or `INDIRECT(arg, TRUE)`, trimmed; read by hand, not by one regular expression with `\s*` around a lazy group (CodeQL js/polynomial-redos). */
+function indirectArg(t: string): string | undefined {
+  if (!/^INDIRECT\(/i.test(t) || !t.endsWith(')')) return undefined;
+  let arg = t.slice('INDIRECT('.length, -1).trim();
+  const a1 = /,\s*(?:TRUE|1)$/i.exec(arg);
+  if (a1 && a1.index > 0) arg = arg.slice(0, a1.index).trimEnd();
+  return arg && !/[\r\n]/.test(arg) ? arg : undefined;
+}
 
 /**
  * Parses one operand (`formula1` / `formula2`): a number, quoted text, `DATE` / `TIME` of numbers, a cell or a
@@ -93,8 +102,9 @@ export function parseOperand(f: string, book: Book, sheetIndex: number, depth = 
   if (NUM.test(t)) return { k: 'num', v: Number(t) };
   let m = /^"((?:[^"]|"")*)"$/.exec(t);
   if (m) return { k: 'str', v: m[1]!.replace(/""/g, '"') };
-  m = /^(DATE|TIME)\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)$/i.exec(t);
-  if (m) {
+  // three arguments split on commas, then trimmed: no `\s*` beside a lazy group (CodeQL js/polynomial-redos)
+  m = /^(DATE|TIME)\(([^,()]*),([^,()]*),([^,()]*)\)$/i.exec(t);
+  if (m && [m[2]!, m[3]!, m[4]!].every((x) => x.trim() !== '')) {
     const [a, b, c] = [m[2]!, m[3]!, m[4]!].map(Number) as [number, number, number];
     if (![a, b, c].every(Number.isFinite)) return undefined;
     return m[1]!.toUpperCase() === 'DATE' ? { k: 'num', v: dateSerial(a, b, c, book.date1904) } : { k: 'num', v: (a * 3600 + b * 60 + c) / 86400 };
@@ -112,9 +122,9 @@ export function parseOperand(f: string, book: Book, sheetIndex: number, depth = 
     const first = body.split(':')[0]!;
     return { k: 'range', sheet, box, absCol: first.startsWith('$'), absRow: /^\$?[A-Za-z]+\$/.test(first) || /^\$?[A-Za-z]+:/.test(body) };
   }
-  m = /^INDIRECT\(\s*(.+?)\s*(?:,\s*(?:TRUE|1)\s*)?\)$/i.exec(t);
-  if (m) {
-    const arg = m[1]!, q = /^"((?:[^"]|"")*)"$/.exec(arg);
+  const ind = indirectArg(t);
+  if (ind !== undefined) {
+    const arg = ind, q = /^"((?:[^"]|"")*)"$/.exec(arg);
     if (q) return namedBy(q[1]!.replace(/""/g, '"'), book, sheetIndex);
     const r = REF.exec(arg) ? parseOperand(arg, book, sheetIndex, depth) : undefined;
     return r?.k === 'ref' ? { k: 'indirect', arg: r } : undefined;

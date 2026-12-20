@@ -12,7 +12,7 @@ import { shiftFormula } from './formula.js';
 import { getAttr, parseCells, parseRels, parseRows, relsPathOf, removeAttr, resolveTarget, setAttr } from './patch.js';
 import { cellRef, parseRange, parseRef, rangeRef, type RangePos } from './refs.js';
 import { isInsertOp, isRowOp, movesRange, restructureFormula, shiftCount, shiftIndex, shiftRangePos, shiftRefText, shiftSpan, shiftSqref, splitsRange, tableRefusal, type StructureOp } from './structure.js';
-import { unescapeXml } from './xml.js';
+import { reEscape, unescapeXml } from './xml.js';
 
 /** What the rewrite needs of the package: read, write, remove and list parts. */
 export interface StructureParts {
@@ -54,7 +54,7 @@ function sqrefAttr(tag: string, name: string, o: StructureOp): string | undefine
 
 /** Replaces each element `<P name …/>` or `<P name …>…</P name>` (not nested) by `fn(whole, open)`. */
 function eachElement(xml: string, name: string, fn: (whole: string, open: string) => string): string {
-  const re = new RegExp(`<${name.replace(/[.:]/g, '\\$&')}\\b[^>]*?(?:/>|>[\\s\\S]*?</${name.replace(/[.:]/g, '\\$&')}>)`, 'g');
+  const re = new RegExp(`<${reEscape(name)}\\b[^>]*?(?:/>|>[\\s\\S]*?</${reEscape(name)}>)`, 'g');
   return xml.replace(re, (whole) => fn(whole, /^<[^>]*>/.exec(whole)![0]));
 }
 /** An element with its opening tag replaced. */
@@ -64,7 +64,7 @@ const withOpen = (whole: string, open: string, next: string) => (next === open ?
 function tidyContainer(xml: string, container: string, child: string): string {
   return eachElement(xml, container, (whole, open) => {
     if (open.endsWith('/>')) return whole;
-    const n = [...whole.matchAll(new RegExp(`<${child.replace(/[.:]/g, '\\$&')}\\b`, 'g'))].length;
+    const n = [...whole.matchAll(new RegExp(`<${reEscape(child)}\\b`, 'g'))].length;
     if (!n) return '';
     return getAttr(open, 'count') !== undefined ? withOpen(whole, open, setAttr(open, 'count', String(n))) : whole;
   });

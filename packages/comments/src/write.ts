@@ -8,7 +8,7 @@
 import { errorScope, spError, spMessage, type Plugin, type SheetpaneError, type SpCode } from '@sheetpane/grid';
 import { errorGuids, personGuid } from './guid.js';
 import {
-  XML_DECL, anchorOf, attr, cleanXml, escAttr, escText, freeName, parseCellRef, parseRels, relativeTarget, resolveTarget, unesc, withAttr,
+  XML_DECL, anchorOf, attr, cleanXml, escAttr, escText, freeName, parseCellRef, parseRels, reEscape, relativeTarget, resolveTarget, unesc, withAttr,
 } from './xml.js';
 
 export type PatchContext = Parameters<NonNullable<Plugin['exportPatch']>>[0];
@@ -226,7 +226,7 @@ function newVml(block: number, cells: { row: number; col: number }[]): string {
 
 function writeLegacy(xml: string | undefined, threads: Map<string, { rootId: string; entries: { text: string }[] }>): string {
   const base = xml ?? `${XML_DECL}<comments xmlns="${NS_MAIN}"><authors/><commentList/></comments>`;
-  const P = /<(\w+:)?comments\b/.exec(base)?.[1] ?? '';
+  const P = reEscape(/<(\w+:)?comments\b/.exec(base)?.[1] ?? ''); // a no-op on `\w+:`; marks it safe inside a RegExp
   const authors = [...base.matchAll(new RegExp(`<${P}author\\b[^>]*?(?:/>|>([\\s\\S]*?)</${P}author>)`, 'g'))].map((m) => unesc(m[1] ?? ''));
   const list = [...base.matchAll(elementRe('comment'))].map((m) => {
     const tag = openTag(m[0]);

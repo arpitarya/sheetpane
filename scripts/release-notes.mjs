@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const v = process.argv[2];
 if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(v ?? '')) { console.error('usage: release-notes.mjs <semver>'); process.exit(1); }
 const text = readFileSync(fileURLToPath(new URL('../CHANGELOG.md', import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
-const esc = v.replace(/[.]/g, '\\.');
+const esc = v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const m = new RegExp(`^## ${esc}(?: — ([^\\n]*?))?(?: \\((\\d{4}-\\d{2}-\\d{2})\\))?\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(text);
 const summary = m?.[1]?.trim(), body = m?.[3].trim();
 if (process.argv.includes('--title')) {

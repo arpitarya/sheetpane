@@ -15,6 +15,14 @@ export const REVIEW_NAME = '_sheetpane_review';
 /** Characters a sheet name may not hold. */
 const BAD = /[[\]:*?/\\]/g;
 
+/** `s` without its trailing (and, unless `lead` is false, leading) single quotes. */
+function trimQuotes(s: string, lead = true): string {
+  let a = 0, b = s.length;
+  while (lead && a < b && s[a] === "'") a++;
+  while (b > a && s[b - 1] === "'") b--;
+  return s.slice(a, b);
+}
+
 /**
  * A usable sheet name from what the host asked for: forbidden characters dropped, apostrophes trimmed from the ends,
  * at most 31 characters; `Review` when nothing is left.
@@ -23,7 +31,8 @@ const BAD = /[[\]:*?/\\]/g;
  * @returns A name Excel accepts.
  */
 export function cleanSheetName(name: string): string {
-  const s = name.replace(BAD, '').replace(/^'+|'+$/g, '').trim().slice(0, 31).replace(/'+$/, '');
+  // edge quotes cut by index, not by `'+$` (CodeQL js/polynomial-redos)
+  const s = trimQuotes(trimQuotes(name.replace(BAD, '')).trim().slice(0, 31), false);
   return s || 'Review';
 }
 

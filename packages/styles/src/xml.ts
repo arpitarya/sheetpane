@@ -15,19 +15,27 @@ const CT_STYLES = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 
 // ── tiny XML helpers (attribute values only ever come from this module or the file) ──
 
+/** `s` with every regular-expression metacharacter escaped, so it matches itself. */
+const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** `tag` with ` name="value"` added before its `>` or `/>` — the trailing whitespace is cut by index, not by `\s*` before an anchored end (CodeQL js/polynomial-redos). */
+function appendAttr(tag: string, name: string, escaped: string): string {
+  const m = /(\/?)>$/.exec(tag);
+  if (!m) return tag;
+  return `${tag.slice(0, m.index).trimEnd()} ${name}="${escaped}"${m[1]}>`;
+}
 const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 export function getAttr(tag: string, name: string): string | undefined {
-  const m = new RegExp(`\\s${name.replace(/[.:]/g, '\\$&')}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag);
+  const m = new RegExp(`\\s${reEscape(name)}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag);
   return m ? unesc(m[1] ?? m[2] ?? '') : undefined;
 }
 export function setAttr(tag: string, name: string, value: string): string {
-  const re = new RegExp(`(\\s${name.replace(/[.:]/g, '\\$&')}\\s*=\\s*)(?:"[^"]*"|'[^']*')`);
+  const re = new RegExp(`(\\s${reEscape(name)}\\s*=\\s*)(?:"[^"]*"|'[^']*')`);
   if (re.test(tag)) return tag.replace(re, `$1"${escAttr(value)}"`);
-  return tag.replace(/\s*(\/?)>$/, ` ${name}="${escAttr(value)}"$1>`);
+  return appendAttr(tag, name, escAttr(value));
 }
 export function removeAttr(tag: string, name: string): string {
-  return tag.replace(new RegExp(`\\s${name.replace(/[.:]/g, '\\$&')}\\s*=\\s*(?:"[^"]*"|'[^']*')`), '');
+  return tag.replace(new RegExp(`\\s${reEscape(name)}\\s*=\\s*(?:"[^"]*"|'[^']*')`), '');
 }
 /** The elements `<P name …/>` or `<P name …>…</P name>` in order (no nesting of the same name). */
 function elements(xml: string, P: string, name: string): RegExpExecArray[] {
@@ -55,7 +63,7 @@ export class StyleSheet {
   private readonly grown = new Set<Section>();
 
   constructor(xml: string) {
-    this.P = /<(\w+:)?styleSheet\b/.exec(xml)?.[1] ?? '';
+    this.P = reEscape(/<(\w+:)?styleSheet\b/.exec(xml)?.[1] ?? ''); // a no-op on `\w+:`; marks it safe inside a RegExp
     this.xml = xml;
     for (const s of ['fonts', 'fills', 'borders', 'cellXfs'] as const) this.ensure(s);
     this.items = { fonts: this.read('fonts'), fills: this.read('fills'), borders: this.read('borders'), cellXfs: this.read('cellXfs') };
@@ -339,7 +347,7 @@ export function restyleSheetXml(xml: string, refs: readonly string[], style: (re
   }
   out.push(inner.slice(last));
   for (const n of pending) if (!done.has(n)) out.push(newRow(n));
-  const sdOpen = open[1] === '/' ? open[0].replace(/\s*\/>$/, '>') : open[0];
+  const sdOpen = open[1] === '/' ? `${open[0].slice(0, -2).trimEnd()}>` : open[0];
   return xml.slice(0, start) + `${sdOpen}${out.join('')}${closeTag}` + xml.slice(end);
 }
 
