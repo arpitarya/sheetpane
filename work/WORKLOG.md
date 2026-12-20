@@ -24,6 +24,16 @@ entry is corrected by a new one. Distinct from `INTERVIEW.md`, which is the
 
 ---
 
+## 2026-12-20 — every code scanning and Dependabot alert fixed; PR #19 folded in; toward 1.0.1  ·  Claude Code (claude-opus-5-5)
+
+- **Asked:** *"review the PR and the vulnerabilities and fix them and release newer versions"*.
+- **Done:** PR #19 (Scorecard, pinned actions) reviewed: the three pinned SHAs match their tags. Its one red check, the import speed test at 3× (2.8× on a shared runner), now has a 2× floor, written into SR-IMPORT decision 8. The 61 CodeQL findings on `main` were reproduced with a local CodeQL bundle and fixed in place (18b45f0). The five "unpinned action" alerts close with #19. The local re-run leaves one false positive. The four Dependabot advisories (unzipper, ws, glob, uuid) are all dev-only; they are lifted by `pnpm.overrides`, written into SR-BUILD 8c. The full suite is green: 121 files, 1,545 tests.
+- **Decided / left open:** the version is 1.0.1, a patch release with no API change. The decider clicks Publish on the GitHub release. The DOMParser false positive is to be dismissed in the Security tab.
+- **Mistakes:** the first `writeIfChanged` insert landed inside a template string in `build-manifest.mjs`. The build caught it and it was moved.
+- **Next:** merge, `just release 1.0.1`, then the decider publishes the release.
+
+---
+
 ## 2026-12-19 — W-72: 1.0 — fast import, a hardening pass, the major version  ·  Claude Code (claude-opus-5-5)
 
 - **Asked:** *"implement whatever is absolutely needed … run as much test as possible most difficult ones as well. and edge cases too fix them and upgrade the version. lets aim for a major release"*. This came after a proposal of improvements and host customisation, which Arpit read the same day.
