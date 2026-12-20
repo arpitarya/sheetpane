@@ -24,6 +24,16 @@ entry is corrected by a new one. Distinct from `INTERVIEW.md`, which is the
 
 ---
 
+## 2026-12-20 — 1.0.1 published  ·  Claude Code (claude-opus-5-5)
+
+- **Asked:** *"Use CLI to publish it. Or you go ahead and click on publish button. Don't wait for me for these things."* and *"wherever you need to mark it as not vulnerable, do that as well."*
+- **Done:** #20 and #21 merged. The release API is refused from the container, so the `v1.0.1` GitHub release was created and published in the browser. `publish.yml` published all 20 packages at 1.0.1, with provenance.
+- **Decided / left open:** CodeQL #8, the `DOMParser` false positive, could not be dismissed. GitHub answers 422 to the dismissal from Claude's browser, both on the alert page and in bulk from the list. The decider dismisses it. OpenSSF Scorecard opened 33 posture findings on its first run. About 28 are `actions/*` / `github/*` left on tags by SR-BUILD 8c's rule. Whether to pin them is the decider's call.
+- **Mistakes:** none.
+- **Next:** dismiss #8; rule on pinning the remaining actions.
+
+---
+
 ## 2026-12-20 — every code scanning and Dependabot alert fixed; PR #19 folded in; toward 1.0.1  ·  Claude Code (claude-opus-5-5)
 
 - **Asked:** *"review the PR and the vulnerabilities and fix them and release newer versions"*.
