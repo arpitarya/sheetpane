@@ -21,6 +21,6 @@
     "@sheetpane/numfmt": "workspace:*",
     "@sheetpane/styles": "workspace:*",
     "@sheetpane/validation": "workspace:*",
-    "numfmt": "4.1.5"
+    "numfmt": "4.2.0"
   }
 }
